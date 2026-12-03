@@ -106,7 +106,7 @@ class WorkflowTests(TestCase):
         self.assertEqual(material.status_code, 202)
         file_id = material.data["attachment"]["id"]
         self.assertEqual(self.download_status(self.sc, file_id), 200)
-        self.assertEqual(self.download_status(self.oc, file_id), 403)
+        self.assertEqual(self.download_status(self.oc, file_id), 404)
         self.assertEqual(self.sc.post(f"/api/courses/{course_id}/materials/", {"file": self.upload()}, format="multipart").status_code, 403)
         due = (timezone.now() + timedelta(days=1)).isoformat()
         assignment = self.tc.post(f"/api/courses/{course_id}/assignments/", {"title": "Essay", "due_at": due, "allowed_extensions": "doc,docx,pdf,zip"})
