@@ -1,6 +1,6 @@
 """Versioned homework submissions, teacher review, and explicit grade release."""
 from collections.abc import Mapping
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 import hashlib
 import re
 
@@ -13,6 +13,7 @@ from rest_framework.decorators import api_view
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
+from .grading_service import score_value
 from .models import Assignment, Membership, Submission, SubmissionGradeRevision, SubmissionVersion, CourseworkTask, Course
 from .submission_processing import processing_data
 from .views import EXTENSIONS, MAX_BYTES, fail, file_data, member, store_file, validate_file
@@ -80,18 +81,6 @@ def assignment_data(assignment, user, role=None):
         data['submission_status'] = version_status(versions[0] if versions else None)
         data['my_versions'] = [version_data(version) for version in versions]
     return data
-
-
-def score_value(raw, maximum):
-    if isinstance(raw, bool) or len(str(raw)) > 30:
-        raise ValueError('分数格式无效')
-    try:
-        value = Decimal(str(raw))
-        if not value.is_finite() or value < 0 or value > maximum or value != value.quantize(Decimal('.01')):
-            raise ValueError(f'分数须在 0–{maximum} 之间，最多两位小数')
-    except InvalidOperation as error:
-        raise ValueError('分数格式无效') from error
-    return value.quantize(Decimal('.01'))
 
 
 @api_view(['GET', 'POST'])

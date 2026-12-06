@@ -49,7 +49,7 @@ docker compose pull db mailpit
 docker compose up -d --no-build --pull never --wait --wait-timeout 180
 ```
 
-`setup_local.py` 一次性生成四个随机凭据到 `.env`，已有配置会保留。Compose 使用独立的 `campusclaw-team` 项目名及数据卷。
+`setup_local.py` 一次性生成四个随机凭据到 `.env`，已有配置会保留。Compose 默认项目为 `campusclaw-team`。隔离演练可先设置新的 `COMPOSE_PROJECT_NAME`，并使用独立本机端口。后端和 worker 在同一项目内共用镜像。
 
 隔离镜像下载慢时可指定镜像源重试，其余启动步骤相同。
 
@@ -110,6 +110,16 @@ docker compose down
 `down` 保留数据库和文件卷。独立HTTPS配置、生产端口隔离和可执行内部CA预演见 [生产部署说明](docs/production-deployment.md)；实际18项本地结果见 [审核](reports/https-deployment.md)。生产发布前仍需完成域名/服务器、公网受信证书、备份恢复、容量与独立验收；本机预演不代表公网交付。
 
 完整本地备份与隔离恢复可运行 `python scripts/rehearse_recovery.py --backup-dir ../.backups/recovery-new-run`。目标必须是仓库外的新目录；备份含私人数据，不能上传仓库。脚本不覆盖源库，在独立内部网络恢复并比较所有表、附件及引用，保留备份和停止的恢复容器。前提、实际结果与RPO/RTO限制见 [恢复演练](docs/recovery-rehearsal.md)。
+
+## 仓库结构
+
+| 路径 | 内容 |
+| --- | --- |
+| `backend/core/` | Django 业务入口、服务、迁移和后端回归 |
+| `frontend/src/` 与 `frontend/tests/` | Vue 工作区、路由、API 客户端和交互回归 |
+| `scripts/` 与 `apitest/` | 统一门禁、冒烟、压测、恢复工具及接口验收反例 |
+| `deploy/`、`mcp_server/`、`sandbox_runner/`、`sandbox_image/` | 部署覆盖、MCP 服务和受控执行 |
+| `openspec/`、`docs/`、`reports/` | 规约、现行操作说明和按执行时间保留的证据 |
 
 ## 规约、验收与历史
 

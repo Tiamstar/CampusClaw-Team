@@ -25,11 +25,12 @@ docker compose --env-file .env.production -p campusclaw-production -f docker-com
 真实使用可启动空库后经注册和教师邀请码创建课程。若部署的是**独立合成验收实例**，须在完整应用首次启动、bootstrap_tools创建平台服务账号之前按 [夹具说明](acceptance-fixtures.md) 导入。生产覆盖中的离线seed命令须额外传入`-e DJANGO_HTTPS_ONLY=0`，仅该进程关闭重定向供进程内初始化；运行中的后端始终启用HTTPS强制跳转。不能在已有真实账号库运行seed，也没有覆盖选项。
 
 ```sh
-docker compose --env-file .env.production -p campusclaw-production -f docker-compose.yml -f deploy/compose.production.yml up -d --wait --wait-timeout 180
+docker compose --env-file .env.production -p campusclaw-production -f docker-compose.yml -f deploy/compose.production.yml pull --policy missing db mailpit caddy
+docker compose --env-file .env.production -p campusclaw-production -f docker-compose.yml -f deploy/compose.production.yml up -d --no-build --pull never --wait --wait-timeout 180
 docker compose --env-file .env.production -p campusclaw-production -f docker-compose.yml -f deploy/compose.production.yml ps
 ```
 
-后端启动会迁移、收集静态资源和初始化平台工具。首次数据库无需恢复旧数据；升级已有部署时必须先备份、在独立环境验证迁移/恢复。不要使用`down -v`，不要复用现有`campusclaw-team`卷。Caddy证书数据保留于该项目独立caddydata卷。不要同时在同一宿主用不同项目标签重建相同镜像；运行容器不会自动换镜像，但后续重建应使用经记录的提交及镜像ID。
+后端启动会迁移、收集静态资源和初始化平台工具。首次数据库无需恢复旧数据；升级已有部署时必须先备份、在独立环境验证迁移/恢复。不要使用`down -v`，不要复用现有`campusclaw-team`卷。Caddy证书数据保留于该项目独立caddydata卷。应用服务使用项目专属镜像；后端与该项目的 worker 共用镜像。运行容器不会自动换镜像，重建应记录实际提交及镜像 ID。
 
 生产数据库/媒体完整备份与隔离恢复须明确来源项目，不使用默认本地来源：
 
@@ -47,7 +48,7 @@ Caddy终止TLS，业务路径直接转发后端，前端Nginx仅服务SPA。边�
 
 ## 可重复内部CA预演
 
-先构建上述镜像并拉取`caddy:2.10.2-alpine`。无需公网或服务器，脚本创建独立配置/网络/数据库/附件卷，无宿主端口，禁止联网；只使用合成数据、mock和内部Mailpit。路径必须是仓库外的新私有目录，项目名必须以`https-rehearsal-`开头，不能复用已有项目或数据卷。
+脚本先构建本次演练项目的服务镜像。镜像和依赖需要下载时可使用网络，运行时使用独立内部网络、数据库和附件卷，无宿主端口，只使用合成数据、mock 和内部 Mailpit。路径必须是仓库外的新私有目录，项目名必须以`https-rehearsal-`开头，不能复用已有项目或数据卷。
 
 ```sh
 python scripts/rehearse_https.py --output-dir ../.https-new-run --project https-rehearsal-new-run

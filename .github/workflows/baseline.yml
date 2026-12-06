@@ -42,9 +42,9 @@ jobs:
           docker compose up -d --wait db
           docker compose build backend
       - name: Functional gate
-        run: python scripts/check.py
+        run: make check
       - name: Security gate
-        run: python scripts/check.py --security
+        run: make check-security
       - name: Validate specifications
         run: npx --yes --package=@fission-ai/openspec@1.15.0 openspec validate --all --strict --no-interactive
       - name: Build delivery images

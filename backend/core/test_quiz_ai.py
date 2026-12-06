@@ -8,11 +8,13 @@ from django.core.management.base import CommandError
 from unittest.mock import patch
 from asgiref.sync import async_to_sync
 
-from . import test_quiz
+from django.test import TestCase
+
+from .test_quiz import QuizFixture
 from .models import QuizAttempt, QuizSuggestion, Membership
 
 
-class QuizAIReviewTests(test_quiz.QuizTests):
+class QuizAIReviewTests(QuizFixture, TestCase):
     def submitted(self):
         a = self.start()
         self.save(a)

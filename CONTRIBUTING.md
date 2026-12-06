@@ -2,7 +2,7 @@
 
 ## 开始前
 
-先读 [项目章程](docs/project-charter.md)、[追踪矩阵](docs/requirements-traceability.md) 和关联 OpenSpec change。当前已导入 v0.1.0 基础版，实现与检查命令见 README.md；完整教学底座和 P0 扩展继续按各 change 验收。
+先读 [项目章程](docs/project-charter.md)、[追踪矩阵](docs/requirements-traceability.md) 和关联 OpenSpec change。当前实现、目录及检查命令见 [README](README.md)。完整教学底座和 P0 扩展继续按各 change 验收。
 
 ## 一项变更的流程
 

@@ -1,4 +1,8 @@
 import importlib.util
+import json
+import os
+import shutil
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -39,3 +43,27 @@ class ProductionConfigTests(unittest.TestCase):
                 with self.subTest(email=email), self.assertRaises(ValueError):
                     production.create_config(path, 'campus.example.com', email)
             self.assertFalse(path.exists())
+
+
+    @unittest.skipUnless(shutil.which('docker'), 'Docker Compose is required for config rendering')
+    def test_workers_share_backend_image_within_each_compose_project(self):
+        root = SCRIPT.parents[1]
+        workers = ('forum-worker', 'index-worker', 'exam-worker', 'coursework-worker', 'skill-monitor')
+        env = {key: value for key, value in os.environ.items() if not key.startswith('COMPOSE_')}
+        with tempfile.TemporaryDirectory() as folder:
+            config = Path(folder) / 'compose.env'
+            production.create_config(config, 'campus.example.com', 'ops@example.com')
+            for project, production_overlay in [('campusclaw-team', False), ('isolated-review', False),
+                                                ('production-review', True)]:
+                with self.subTest(project=project):
+                    command = ['docker', 'compose', '--env-file', str(config), '-p', project,
+                               '-f', 'docker-compose.yml']
+                    if production_overlay:
+                        command.extend(['-f', 'deploy/compose.production.yml'])
+                    output = subprocess.check_output(
+                        [*command, 'config', '--format', 'json'], cwd=root, env=env, text=True,
+                    )
+                    services = json.loads(output)['services']
+                    expected = f'{project}-backend'
+                    self.assertEqual(services['backend']['image'], expected)
+                    self.assertEqual({services[worker]['image'] for worker in workers}, {expected})

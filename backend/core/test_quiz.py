@@ -11,7 +11,7 @@ from .models import User,Course,Membership,Question,Quiz,QuizAttempt,KnowledgePo
 from .quiz_service import expire_attempts,quiz_statistics,finalize
 
 
-class QuizTests(TestCase):
+class QuizFixture:
     def setUp(self):
         self.t=User.objects.create_user('qt@example.test','password-test')
         self.s=User.objects.create_user('qs@example.test','password-test')
@@ -41,6 +41,8 @@ class QuizTests(TestCase):
     def save(self,a,answers=None,rev=0,key='save1'):
         return self.sc.put(f"/api/quiz-attempts/{a['id']}/answers/",{'answers':answers if answers is not None else self.correct(),'expected_revision':rev,'key':key},format='json')
 
+
+class QuizTests(QuizFixture, TestCase):
     def test_question_comparison_and_revision_checked_partial_grading(self):
         a = self.start()
         self.save(a)
