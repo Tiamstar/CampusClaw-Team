@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from django.db.models import Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import PermissionDenied
 
@@ -12,6 +13,8 @@ def authorized_file(user, file_id):
     item = get_object_or_404(StoredFile, pk=file_id)
     membership = Membership.objects.filter(course_id=item.course_id, user=user).first()
     if not membership:
+        if item.kind == "material":
+            raise Http404
         raise PermissionDenied("无权访问文件")
     if item.kind == "material":
         allowed = Material.objects.filter(course_id=item.course_id, attachment=item).exists()
