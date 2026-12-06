@@ -4,7 +4,7 @@ import { ChevronLeft, Upload, X, RefreshCw, Check, Eye, EyeOff } from 'lucide-vu
 import FileCard from './FileCard.vue'
 import { registerReviewNotes } from './unsavedReviewNotes'
 import CourseworkAI from './CourseworkAI.vue'
-import { api, type Assignment, type FileInfo, type Submission, type SubmissionStatus, type Version, type ReviewedItem } from './api'
+import { api, type Assignment, type FileInfo, type Submission, type SubmissionStatus, type SubmissionTask, type Version, type ReviewedItem } from './api'
 
 const props = defineProps<{assignmentId:number;isTeacher:boolean;initialStudentId?:number}>()
 const emit = defineEmits<{back:[];preview:[file:FileInfo]}>()
@@ -23,6 +23,28 @@ const latest = computed(() => student.value?.versions[0] || null)
 const visibleStudents = computed(() => roster.value.filter(row => filter.value === 'all' || row.status === filter.value))
 const myVersions = computed(() => assignment.value?.my_versions || [])
 const myLatest = computed(() => myVersions.value[0] || null)
+const processing = ref<SubmissionTask|null>(null)
+const pollError = ref('')
+const processingLabels = {pending:'等待处理',running:'正在检查提交',succeeded:'提交处理完成',failed:'提交处理失败，请联系教师'}
+watch(() => myLatest.value?.submission_task, task => { processing.value = task ?? null; pollError.value = '' })
+async function pollSubmission() {
+  const task = processing.value
+  if (!task || task.status === 'succeeded' || task.status === 'failed') return
+  try {
+    const updated = await api<SubmissionTask>(`submission-tasks/${task.id}/`)
+    if (processing.value === task) { processing.value = updated; pollError.value = '' }
+  } catch {
+    if (processing.value === task) pollError.value = '暂时无法查询提交处理状态，稍后将重试。'
+  }
+}
+let polling = false
+const processingTimer = window.setInterval(async () => {
+  if (polling) return
+  polling = true
+  try { await pollSubmission() }
+  finally { polling = false }
+}, 1500)
+onBeforeUnmount(() => window.clearInterval(processingTimer))
 const now = ref(Date.now())
 const deadlineTimer = window.setInterval(() => now.value = Date.now(),1000)
 onBeforeUnmount(() => window.clearInterval(deadlineTimer))
@@ -99,7 +121,8 @@ async function submit() {
     const form = new FormData()
     form.append('text_content',answer.value); form.append('submission_key',submissionKey.value)
     for (const file of attachments.value) form.append('files',file)
-    await api<Version>(`assignments/${props.assignmentId}/submit/`,'POST',form)
+    const receipt = await api<Version>(`assignments/${props.assignmentId}/submit/`,'POST',form)
+    processing.value = receipt.submission_task ?? null
     answer.value = ''; attachments.value = []; submissionKey.value = ''
     await load(); notice.value = '作业已提交，后续补交会保留为新版本'
   })
@@ -159,6 +182,8 @@ onMounted(load)
         </section>
         <section class="pane"><h3>提交与批改</h3>
           <div class="homework-status-line"><span class="homework-status" :class="assignment.submission_status">{{labels[assignment.submission_status || 'unsubmitted']}}</span><span v-if="myLatest">第 {{myLatest.number}} 版 · {{fmt(myLatest.submitted_at)}}</span></div>
+          <p v-if="processing" role="status">任务 #{{processing.id}} · {{processingLabels[processing.status]}}<span v-if="processing.started_at"> · 已开始 {{fmt(processing.started_at)}}</span><span v-if="processing.finished_at"> · 已结束 {{fmt(processing.finished_at)}}</span></p>
+          <p v-if="pollError" role="alert">{{pollError}}</p>
           <div v-if="myLatest?.grade" class="homework-result"><span>本次得分</span><strong>{{myLatest.grade.score}} <small>/ {{assignment.max_score}}</small></strong><p>{{myLatest.grade.feedback || '教师未填写评语'}}</p></div>
           <p v-else-if="myLatest?.status==='graded'" class="homework-alert">教师已完成批改，成绩与评语暂未公开。</p>
           <p v-else-if="myLatest" class="muted">{{myLatest.status==='pending_review'?'教师正在批改，请等待结果。':'已收到提交，等待教师开始批改。'}}</p>

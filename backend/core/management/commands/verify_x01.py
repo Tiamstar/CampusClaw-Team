@@ -178,7 +178,7 @@ class Command(BaseCommand):
                 'due_at':(now+timedelta(days=7)).isoformat()},201)
             report['assignment_id']=assignment['id'];save()
             for index,client in enumerate([sc,pc]):
-                version=post(client,f"assignments/{assignment['id']}/submit/",{'text_content':'合成联调答案，保留验收过程','submission_key':'x01-submit'},201)
+                version=post(client,f"assignments/{assignment['id']}/submit/",{'text_content':'合成联调答案，保留验收过程','submission_key':'x01-submit'},202)
                 post(tc,f"submission-versions/{version['id']}/grade/",{'score':['80','50'][index],'feedback':'合成基准评分',
                     'expected_revision':0,'published':True,'reason':'X01基准评分'})
             call(tc,'PUT',f'courses/{cid}/grade-policy/',{'expected_revision':0,'items':[

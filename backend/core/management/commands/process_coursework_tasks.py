@@ -4,6 +4,7 @@ from django.db import close_old_connections, connection
 from django.utils import timezone
 from core.coursework_service import scan
 from core.models import CourseworkTask
+from core.submission_processing import scan_submissions
 
 
 class Command(BaseCommand):
@@ -20,6 +21,8 @@ class Command(BaseCommand):
             return
         while True:
             try:
+                submissions = scan_submissions()
+                if submissions: self.stdout.write(f'Processed {submissions} submission tasks')
                 count = scan()
                 if count or not options['loop']: self.stdout.write(f'Processed {count} coursework tasks')
             except Exception as exc:

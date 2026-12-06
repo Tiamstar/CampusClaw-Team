@@ -15,8 +15,8 @@ export default function(){
   if(target==='submit'){
     const body=JSON.stringify({text_content:'合成性能验收：积分结果1；不评分。',submission_key:`bench-${__ENV.RUN_ID}-${__VU}-${__ITER}`});
     response=http.post(`${base}assignments/${fixture.submit_assignment_id}/submit/`,body,params);
-    created.add(response.status===201?1:0);
-    check(response,{'new submission persisted':r=>r.status===201&&r.json('id')>0});
+    created.add(response.status===202?1:0);
+    check(response,{'new submission persisted':r=>r.status===202&&r.json('task_id')>0});
     // Replay exactly the same receipt key: measure consistency separately from new acceptance.
     const again=http.post(`${base}assignments/${fixture.submit_assignment_id}/submit/`,body,{...params,tags:{endpoint:'submit_replay'}});
     replayed.add(again.status===200?1:0);

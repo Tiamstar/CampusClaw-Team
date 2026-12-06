@@ -159,7 +159,7 @@ def build_dataset(password):
     versions = []
     for index, client in enumerate(students):
         version = client.post(f"assignments/{assignment['id']}/submit/", {
-            'text_content': '合成作答；成绩由正常评分和发布流程建立。', 'submission_key': 'acceptance-assignment'}, 201)
+            'text_content': '合成作答；成绩由正常评分和发布流程建立。', 'submission_key': 'acceptance-assignment'}, 202)
         teacher.post(f"submission-versions/{version['id']}/grade/", {'score': ['80', '50'][index] if index < 2 else '70',
             'feedback': '自制基准评分', 'expected_revision': 0, 'published': True, 'reason': '合成验收基准'})
         versions.append(version['id'])

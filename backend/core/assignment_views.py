@@ -14,6 +14,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from .models import Assignment, Membership, Submission, SubmissionGradeRevision, SubmissionVersion, CourseworkTask, Course
+from .submission_processing import processing_data
 from .views import EXTENSIONS, MAX_BYTES, fail, file_data, member, store_file, validate_file
 
 MAX_FILES = 10
@@ -46,7 +47,7 @@ def version_data(version, teacher=False):
             'files': [file_data(item) for item in files],
             'attachment': file_data(files[0]) if files else None,
             'status': version_status(version), 'grade': grade,
-            'grade_published': bool(version.published_at)}
+            'grade_published': bool(version.published_at), 'submission_task': processing_data(version)}
     if teacher:
         data['grading_revision'] = version.grading_revision
         data['grade_history'] = [
@@ -221,7 +222,7 @@ def submit(request, assignment_id):
             if existing:
                 if existing.content_hash != fingerprint:
                     return fail('相同提交标识对应的内容已变化，请重新提交', 409)
-                return Response(version_data(existing))
+                return Response(submission_receipt(existing))
             late = timezone.now() >= assignment.due_at
             if late and not assignment.allow_late:
                 raise PermissionDenied('作业已截止')
@@ -229,7 +230,7 @@ def submit(request, assignment_id):
                 created_files.append(store_file(assignment.course, request.user, upload, 'submission'))
             next_number = (submission.versions.order_by('-number').values_list('number', flat=True).first() or 0) + 1
             version = SubmissionVersion.objects.create(
-                submission=submission, number=next_number, text_content=text, is_late=late,
+                submission=submission, number=next_number, processing_status=SubmissionVersion.Processing.PENDING, text_content=text, is_late=late,
                 attachment=created_files[0] if created_files else None, submission_key=key, content_hash=fingerprint,
             )
             version.files.set(created_files)
@@ -237,7 +238,23 @@ def submit(request, assignment_id):
         for item in created_files:
             item.file.delete(save=False)
         raise
-    return Response(version_data(version), status=201)
+    return Response(submission_receipt(version), status=202)
+
+
+def submission_receipt(version):
+    return {**version_data(version), 'task_id': version.pk if version.processing_status else None}
+
+
+@api_view(['GET'])
+def submission_task(request, task_id):
+    version = get_object_or_404(
+        SubmissionVersion.objects.select_related('submission__assignment'),
+        pk=task_id, processing_status__isnull=False,
+    )
+    membership = member(request.user, version.submission.assignment.course_id)
+    if not membership or (membership.role != 'teacher' and version.submission.student_id != request.user.pk):
+        return Response({'error': '任务不存在'}, status=404)
+    return Response(processing_data(version))
 
 
 def teacher_version(request, version_id):

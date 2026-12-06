@@ -95,3 +95,34 @@ it('protects grading drafts on switching, refresh and leaving, retaining failed 
  expect(w.text()).toContain('学生4的作业');expect(hasUnsavedReviewNotes()).toBe(false)
  w.unmount();expect(hasUnsavedReviewNotes()).toBe(false);confirm.mockRestore()
 })
+
+it('polls the accepted homework task until completion and stops on a terminal result', async () => {
+  vi.useFakeTimers()
+  const task = {id:7,status:'pending',accepted_at:'2026-12-06T00:00:00Z',started_at:null,finished_at:null}
+  const polls = [
+    {...task,status:'running',started_at:task.accepted_at},
+    {...task,status:'succeeded',started_at:task.accepted_at,finished_at:task.accepted_at},
+  ]
+  vi.mocked(api).mockImplementation(async path => {
+    if (path === 'assignments/1/submit/') return {task_id:7,submission_task:task} as any
+    if (path === 'submission-tasks/7/') return polls.shift() as any
+    return assignment as any
+  })
+  const view = mount(AssignmentWorkspace,{props:{assignmentId:1,isTeacher:false}})
+  try {
+    await flushPromises()
+    await view.get('textarea').setValue('My answer')
+    await view.get('form').trigger('submit')
+    await flushPromises()
+    expect(view.text()).toContain('等待处理')
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(view.text()).toContain('正在检查提交')
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(view.text()).toContain('提交处理完成')
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(vi.mocked(api).mock.calls.filter(([path])=>path==='submission-tasks/7/')).toHaveLength(2)
+  } finally {
+    view.unmount()
+    vi.useRealTimers()
+  }
+})

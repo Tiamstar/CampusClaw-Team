@@ -26,11 +26,11 @@ curl --noproxy '*' --fail http://127.0.0.1:5174/health/
 | 步骤 | 课程判据 | 当前项目该看什么 |
 | --- | --- | --- |
 | 登录 | 手机浏览器登录拿到令牌 | 使用学生 A 正常登录，记录 POST `/api/auth/login/` 的 200 和请求 ID。录屏遮挡凭据和令牌。 |
-| 提交 | 提交作业直接返回 202 和任务标识 | 学生提交 `/api/assignments/{id}/submit/` 当前首次保存返回 **201**。教师向 `POST /api/submission-versions/{id}/ai-tasks/` 发起 AI 批改任务才返回 **202**，记录任务 ID。两笔请求均要展示。 |
-| 轮询 | 页面查询观察 pending → running → succeeded | 当前批改任务的成功路径是 **queued → running → draft**，由教师复核后发布成绩。轮询 `GET /api/coursework-tasks/{id}/`，将实际观测到的状态与任务事件分别记录。mock 只用于不调用真实模型的回归，结构化草稿须在授权的真实模型环境或显式测试替身中分别验证。[批改任务说明](coursework-ai-delivery.md) |
-| 跨班讲义 | 换班级 B 账号，访问班级 A 讲义返回 404 | 直接下载讲义 `GET /api/files/{id}/download/` 本分支对非成员返回 **404**。资料索引任务详情 `GET /api/index-tasks/{id}/` 对外班账号返回 **404**，这是另一项检查。把两条实际返回分别记入记录。 |
+| 提交 | 提交作业直接返回 202 和任务标识 | 学生首次提交 `POST /api/assignments/{id}/submit/`，记录 202 和 `task_id`。同键重放返回原任务。 |
+| 轮询 | 页面查询观察 pending → running → succeeded | 学生界面轮询 `GET /api/submission-tasks/{id}/`。同时查看已开始和已结束时间。任务很快完成时，可能未采到 running 响应；应如实记录。完成表示提交和附件可用，教师后续复核发布正式分数。 |
+| 跨班讲义 | 换班级 B 账号，访问班级 A 讲义返回 404 | 直接下载 `GET /api/files/{id}/download/`。记录同班 200、跨班 404。 |
 
-按课程原判据登记步骤 2–3 的契约差异。资料索引可作为另一条异步演示，上传 202 后走 queued → running → succeeded，真实完成需要配置可用嵌入服务。快速任务可查看返回的阶段历史，未采到的轮询状态按实记录。最后按请求 ID 回查审计，记录课件要求的字段及任何缺项。[资料索引](material-index-delivery.md)
+演示时用合成作答，记录每步实际响应。最后按请求 ID 回查审计，记录课件要求的字段及任何缺项。[资料索引](material-index-delivery.md)
 
 ## 3 复跑高风险三查与门禁
 

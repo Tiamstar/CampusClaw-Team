@@ -109,6 +109,7 @@ urlpatterns = [
     path("assignments/<int:assignment_id>/", assignment_views.assignment_detail),
     path("assignments/<int:assignment_id>/submissions/", assignment_views.submissions),
     path("assignments/<int:assignment_id>/submit/", assignment_views.submit),
+    path("submission-tasks/<int:task_id>/", assignment_views.submission_task),
     path("files/<int:file_id>/download/", views.download_file),
     path("files/<int:file_id>/preview/", file_views.preview_file),
     path("submission-versions/<int:version_id>/review/", assignment_views.start_review),

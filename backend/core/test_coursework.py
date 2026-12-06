@@ -124,7 +124,7 @@ class CourseworkTests(TestCase):
     def test_no_automatic_partial_grading_for_images_and_safe_errors(self):
         self.seed()
         v=self.submit(files=[self.upload('answer.png',b'fake-image')],text_content='partial text')
-        self.assertEqual(v.status_code,201);self.vid=v.data['id'];self.task_url=f'/api/submission-versions/{self.vid}/ai-tasks/'
+        self.assertEqual(v.status_code,202);self.vid=v.data['id'];self.task_url=f'/api/submission-versions/{self.vid}/ai-tasks/'
         pk=self.enqueue().data['id']
         with patch.object(service,'generate') as model:service.process(pk);model.assert_not_called()
         self.assertIn('人工批改',CourseworkTask.objects.get(pk=pk).error)
