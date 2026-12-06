@@ -14,6 +14,7 @@ git status --short
 python3 scripts/setup_local.py
 docker compose build
 docker compose --profile build build sandbox-image
+docker compose pull db mailpit
 docker compose up -d --no-build --pull never --wait --wait-timeout 180
 docker compose ps
 curl --noproxy '*' --fail http://127.0.0.1:5174/health/
