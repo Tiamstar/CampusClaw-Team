@@ -1,6 +1,7 @@
 """Verify stored submissions asynchronously before the separate grading workflow."""
 
 from datetime import timedelta
+from time import monotonic
 
 from django.db.models import Q
 from django.utils import timezone
@@ -36,6 +37,7 @@ def process_submission(version):
     if not rows.filter(eligible(now)).update(processing_status=Processing.RUNNING, processing_started_at=now):
         return False
 
+    started = monotonic()
     course_id = version.submission.assignment.course_id
     student_id = version.submission.student_id
     files = list(version.files.all())
@@ -52,7 +54,8 @@ def process_submission(version):
     if rows.filter(processing_status=Processing.RUNNING, processing_started_at=now).update(
             processing_status=state, processing_finished_at=timezone.now()):
         record_audit(actor_id=student_id, course_id=course_id, action='submission.process',
-                     object_ref=str(version.pk), status=state)
+                     object_ref=str(version.pk), status=state, request_id=version.processing_request_id,
+                     duration_ms=round((monotonic() - started) * 1000))
     return True
 
 

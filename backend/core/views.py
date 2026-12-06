@@ -147,7 +147,9 @@ def sign_in(request):
     user = authenticate(request, email=str(request.data.get("email", "")).strip().lower(), password=request.data.get("password"))
     if not user:
         return fail("邮箱或密码错误", 400)
-    return Response(token_pair(user))
+    response = Response(token_pair(user))
+    request.user = user
+    return response
 
 
 @api_view(["POST"])
