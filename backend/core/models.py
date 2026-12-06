@@ -425,6 +425,16 @@ class Submission(models.Model):
 
 
 class SubmissionVersion(models.Model):
+    class Processing(models.TextChoices):
+        PENDING = 'pending', 'Pending'
+        RUNNING = 'running', 'Running'
+        SUCCEEDED = 'succeeded', 'Succeeded'
+        FAILED = 'failed', 'Failed'
+
+    processing_status = models.CharField(max_length=9, choices=Processing.choices, null=True, db_index=True)
+    processing_started_at = models.DateTimeField(null=True)
+    processing_finished_at = models.DateTimeField(null=True)
+
     submission = models.ForeignKey(Submission, on_delete=models.CASCADE, related_name="versions")
     attachment = models.OneToOneField(StoredFile, null=True, blank=True, on_delete=models.PROTECT)
     files = models.ManyToManyField(StoredFile, blank=True, related_name="submission_versions")

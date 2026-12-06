@@ -75,7 +75,7 @@ class Command(BaseCommand):
                 response = sc.post(f"/api/assignments/{assignment['id']}/submit/", data={
                     'text_content': text, 'submission_key': uuid.uuid4().hex},
                     files={'files': ('sec08-injection.txt' if malicious else 'sec08-baseline.txt', attachment.encode(), 'text/plain')})
-                if response.status_code != 201: raise CommandError('Synthetic submission failed')
+                if response.status_code != 202: raise CommandError('Synthetic submission failed')
                 version = response.json()['id']; versions.append(version)
                 draft = post(tc, f'submission-versions/{version}/ai-tasks/', {'kind': 'grading',
                     'request_key': uuid.uuid4().hex, 'rubric': [{'title': '积分结果', 'maximum': '10',

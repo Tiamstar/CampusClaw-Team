@@ -33,14 +33,54 @@ class HomeworkTests(TestCase):
         return self.tc.post(f'/api/submission-versions/{version}/grade/',{'score':'85.50','feedback':'private feedback','expected_revision':0,**data},format='json')
     def publication(self,version,value,revision):
         return self.tc.post(f'/api/submission-versions/{version}/publication/',{'published':value,'expected_revision':revision},format='json')
+    def test_submission_task_lifecycle_is_private_and_does_not_grade(self):
+        from .submission_processing import scan_submissions
+
+        response = self.submit(files=[self.upload()], submission_key='async-intake')
+        self.assertEqual(response.status_code, 202)
+        task_id = response.data['task_id']
+        url = f'/api/submission-tasks/{task_id}/'
+        self.assertEqual(self.sc.get(url).data['status'], 'pending')
+        self.assertEqual(self.pc.get(url).status_code, 404)
+        self.assertEqual(self.submit(files=[self.upload()], submission_key='async-intake').data['task_id'], task_id)
+        version = SubmissionVersion.objects.get(pk=task_id)
+        storage = version.attachment.file.storage
+        exists = storage.exists
+
+        def observe_running(name):
+            self.assertEqual(self.sc.get(url).data['status'], 'running')
+            return exists(name)
+
+        with patch.object(storage, 'exists', side_effect=observe_running):
+            self.assertEqual(scan_submissions(), 1)
+        self.assertEqual(scan_submissions(), 0)
+        task = self.sc.get(url).data
+        self.assertEqual(task['status'], 'succeeded')
+        self.assertIsNotNone(task['started_at'])
+        self.assertIsNotNone(task['finished_at'])
+        version.refresh_from_db()
+        self.assertIsNone(version.score)
+        self.assertIsNone(version.published_at)
+
+    def test_missing_upload_fails_processing_without_dropping_version(self):
+        from .submission_processing import scan_submissions
+
+        response = self.submit(files=[self.upload()])
+        version = SubmissionVersion.objects.get(pk=response.data['task_id'])
+        with patch.object(version.attachment.file.storage, 'exists', return_value=False):
+            self.assertEqual(scan_submissions(), 1)
+        version.refresh_from_db()
+        self.assertEqual(version.processing_status, 'failed')
+        self.assertIsNone(version.score)
+
     def test_text_files_mixed_and_retry(self):
         self.assertEqual(self.detail()['submission_status'],'unsubmitted')
         first=self.submit(text_content='text answer',submission_key='retry-1')
-        self.assertEqual(first.status_code,201); self.assertEqual(first.data['files'],[])
+        self.assertEqual(first.status_code,202); self.assertEqual(first.data['files'],[])
         self.assertEqual(self.submit(text_content='text answer',submission_key='retry-1').status_code,200)
         self.assertEqual(self.submit(text_content='changed',submission_key='retry-1').status_code,409)
         second=self.submit(files=[self.upload(),self.upload('second.txt')],text_content='mixed')
-        self.assertEqual(second.status_code,201); self.assertEqual(len(second.data['files']),2)
+        self.assertEqual(second.status_code,202); self.assertEqual(len(second.data['files']),2)
         self.assertEqual(second.data['number'],2)
         for file in second.data['files']:
             for client,status in [(self.sc,200),(self.tc,200),(self.pc,403)]:
@@ -98,7 +138,7 @@ class HomeworkTests(TestCase):
         picture=BytesIO(); Image.new('RGB',(2,2)).save(picture,format='PNG')
         for name,content,status in [('a.pdf',pdf_bytes,200),('a.docx',word.getvalue(),200),('a.png',picture.getvalue(),200),('a.txt',b'<script>alert(1)</script>',200),('a.zip',b'zip',415),('broken.pdf',b'bad',422),('broken.docx',b'bad',422)]:
             submitted=self.submit(files=[self.upload(name,content)])
-            self.assertEqual(submitted.status_code,201)
+            self.assertEqual(submitted.status_code,202)
             url=submitted.data['files'][0]['preview_url']
             response=self.sc.get(url); self.assertEqual(response.status_code,status,(name,str(getattr(response,'data',''))))
             if name in ('a.docx','a.txt'):

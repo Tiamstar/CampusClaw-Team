@@ -9,7 +9,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "dompurify": "^3.4.16",
+    "dompurify": "^3.5.1",
     "highlight.js": "^11.12.0",
     "katex": "0.18.11",
     "lucide-vue-next": "^0.468.0",

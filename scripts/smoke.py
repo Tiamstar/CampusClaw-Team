@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import secrets
 import subprocess
+import time
 import re
 import urllib.error
 import urllib.request
@@ -82,14 +83,14 @@ def main():
     def save():
         args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
 
-    def call(path, method='GET', data=None, token=None, expected=200, raw=False):
+    def call(path, method='GET', data=None, token=None, expected=200, raw=False, content_type='application/json'):
         headers = {}
         if token:
             headers['Authorization'] = 'Bearer ' + token
         if data is not None:
-            headers['Content-Type'] = 'application/json'
+            headers['Content-Type'] = content_type
         request = urllib.request.Request(args.base + path, method=method, headers=headers,
-                                         data=json.dumps(data).encode() if data is not None else None)
+                                         data=data if isinstance(data, bytes) else json.dumps(data).encode() if data is not None else None)
         try:
             response = urllib.request.urlopen(request, timeout=65)
         except urllib.error.HTTPError as error:
@@ -128,11 +129,42 @@ def main():
         course_id = course['id']
         report['course_id'] = course_id;save()
         call('/api/courses/join/', 'POST', {'code': course['join_code']}, student, 201)
+        other_course = call('/api/courses/', 'POST', {'name': 'CampusClaw CI 跨班验证（合成保留记录）'}, teacher, 201)
+        report['other_course_id'] = other_course['id']
+        call('/api/courses/join/', 'POST', {'code': other_course['join_code']}, outsider, 201)
         due_at = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
-        call(f'/api/courses/{course_id}/assignments/', 'POST',
+        assignment = call(f'/api/courses/{course_id}/assignments/', 'POST',
              {'title': 'Fixture assignment', 'due_at': due_at}, teacher, 201)
         call(f'/api/courses/{course_id}/assignments/', 'POST',
              {'title': 'Denied fixture'}, student, 403)
+        submit_path = f"/api/assignments/{assignment['id']}/submit/"
+        answer = {'text_content': 'Synthetic submission for the course check.', 'submission_key': 'smoke-submission'}
+        receipt = call(submit_path, 'POST', answer, student, 202)
+        task_id = receipt['task_id']
+        if receipt['submission_task']['status'] != 'pending' or call(submit_path, 'POST', answer, student)['task_id'] != task_id:
+            raise AssertionError('Submission receipt or idempotency mismatch')
+        task_path = f'/api/submission-tasks/{task_id}/'
+        states = []
+        for _ in range(30):
+            task = call(task_path, token=student)
+            states.append(task['status'])
+            if task['status'] in {'succeeded', 'failed'}:
+                break
+            time.sleep(1)
+        report['submission_task'] = {'id': task_id, 'polled_states': states}
+        if task['status'] != 'succeeded' or not task['started_at'] or not task['finished_at']:
+            raise AssertionError('Submission worker did not complete')
+        call(task_path, token=outsider, expected=404)
+        boundary = uuid.uuid4().hex
+        multipart = (
+            f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="fixture.txt"\r\n'
+            f'Content-Type: text/plain\r\n\r\nSynthetic course handout.\r\n--{boundary}--\r\n'
+        ).encode()
+        handout = call(f'/api/courses/{course_id}/materials/', 'POST', multipart, teacher, 202,
+                       content_type=f'multipart/form-data; boundary={boundary}')
+        download = handout['attachment']['download_url']
+        call(download, token=student, raw=True)
+        call(download, token=outsider, raw=True, expected=404)
         call(f'/api/courses/{course_id}/knowledge/search/?q=test&mode=keyword', token=outsider, expected=404)
         thread = call('/api/agent/threads/', 'POST', {'course_id': course_id}, teacher, 201)
         thread_id = thread['id']

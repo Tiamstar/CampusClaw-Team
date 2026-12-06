@@ -60,7 +60,7 @@ class Command(BaseCommand):
                 'description': '仅用于站内通知工程验证。合成答案和85分不是实际课程评价；保留供检查。',
                 'due_at': (now+timedelta(days=7)).isoformat(), 'max_score': '100'}, 201)['id'])
             vid = retain('version', call(sc, 'post', f'assignments/{aid}/submit/', {
-                'text_content': '合成验收提交：检查成绩通知、已读状态和详情跳转。'}, 201)['id'])
+                'text_content': '合成验收提交：检查成绩通知、已读状态和详情跳转。'}, 202)['id'])
             call(tc, 'post', f'submission-versions/{vid}/grade/', {
                 'score': '85', 'feedback': '合成验收评分，仅验证通知，不代表真实学习评价。',
                 'reason': '通知工程验收', 'expected_revision': 0, 'published': False})
