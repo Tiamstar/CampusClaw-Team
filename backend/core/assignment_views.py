@@ -232,6 +232,7 @@ def submit(request, assignment_id):
             version = SubmissionVersion.objects.create(
                 submission=submission, number=next_number, processing_status=SubmissionVersion.Processing.PENDING, text_content=text, is_late=late,
                 attachment=created_files[0] if created_files else None, submission_key=key, content_hash=fingerprint,
+                processing_request_id=request.request_id,
             )
             version.files.set(created_files)
     except BaseException:

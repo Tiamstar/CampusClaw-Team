@@ -14,7 +14,7 @@ from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
-from .models import (AgentArtifact, AgentMessage, AgentThread, Assignment, Course, EmailCode,
+from .models import (AgentArtifact, AgentMessage, AgentThread, Assignment, AuditEvent, Course, EmailCode,
                     Membership, TeacherInvite, User)
 from .agent_runtime import ToolContext, ToolRegistry, ToolSpec, model_stream, RuntimeErrorWithStatus
 from .html_artifacts import extract_html, html_filename
@@ -47,6 +47,16 @@ class WorkflowTests(TestCase):
         if getattr(response, "file_to_stream", None) is not None:
             response.file_to_stream.close()
         return result
+
+    def test_login_audit_identifies_only_successfully_authenticated_actor(self):
+        client = APIClient()
+        for password, status, actor in [
+            ('invalid-password', 400, None), ('secure-pass-123', 200, self.student.pk),
+        ]:
+            result = client.post('/api/auth/login/', {'email': self.student.email, 'password': password})
+            self.assertEqual(result.status_code, status)
+            event = AuditEvent.objects.get(request_id=result['X-Request-ID'])
+            self.assertEqual((event.actor_id, event.status, event.object_ref), (actor, str(status), '{}'))
 
     def test_registration_code_one_time_and_expiry(self):
         client = APIClient()

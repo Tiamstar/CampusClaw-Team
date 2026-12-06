@@ -1,0 +1,176 @@
+{
+  "commit": "17cc8a5663b2d58bfce3840ead17e73865bd7bc2",
+  "scope": "Local HTTP rehearsal on synthetic accounts; mock language model, real MCP and sandbox",
+  "compose_project": "campusclaw-main-demo",
+  "passed_requests": 39,
+  "real_mcp": true,
+  "sandbox_checked": true,
+  "course_ids": [
+    1,
+    2
+  ],
+  "submission_task": {
+    "id": 1,
+    "polled_states": [
+      "pending",
+      "succeeded"
+    ]
+  },
+  "selected_requests": [
+    {
+      "method": "POST",
+      "path": "/api/auth/login/",
+      "status": 200,
+      "expected": 200,
+      "request_id": "adbe10de402645eb90b0adcc4d5d6070"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login/",
+      "status": 200,
+      "expected": 200,
+      "request_id": "5c100d627622442991405ac35fc14426"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login/",
+      "status": 200,
+      "expected": 200,
+      "request_id": "73e427d4ac6d4493bc0a00721d08eddc"
+    },
+    {
+      "method": "POST",
+      "path": "/api/assignments/1/submit/",
+      "status": 202,
+      "expected": 202,
+      "request_id": "2bcde865d7ab4842b219c88458456ff3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/assignments/1/submit/",
+      "status": 200,
+      "expected": 200,
+      "request_id": "d594f114307249c29cee1e2a2ca7e241"
+    },
+    {
+      "method": "GET",
+      "path": "/api/submission-tasks/1/",
+      "status": 200,
+      "expected": 200,
+      "request_id": "451f02a499e448d2ae652683ddf136a4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/submission-tasks/1/",
+      "status": 200,
+      "expected": 200,
+      "request_id": "22914545a058447da3d0ef23086d1e69"
+    },
+    {
+      "method": "GET",
+      "path": "/api/submission-tasks/1/",
+      "status": 404,
+      "expected": 404,
+      "request_id": "45f43a94eb1147d7a54c861f6f1d3bae"
+    },
+    {
+      "method": "GET",
+      "path": "/api/files/1/download/",
+      "status": 200,
+      "expected": 200,
+      "request_id": "67e9ed2fc52d47a0bbcbe1cd4a502a1d"
+    },
+    {
+      "method": "GET",
+      "path": "/api/files/1/download/",
+      "status": 404,
+      "expected": 404,
+      "request_id": "c426dfe3e228497495692624100c371e"
+    }
+  ],
+  "database_readback": {
+    "request_events": [
+      {
+        "created_at": "2026-12-06T03:35:52.644Z",
+        "actor_id": null,
+        "course_id": null,
+        "action": "POST api/auth/login/",
+        "object_ref": "{}",
+        "status": "200",
+        "request_id": "5c100d627622442991405ac35fc14426",
+        "skill_id": "",
+        "duration_ms": 113,
+        "tokens": null
+      },
+      {
+        "created_at": "2026-12-06T03:35:52.829Z",
+        "actor_id": 3,
+        "course_id": null,
+        "action": "POST api/assignments/<int:assignment_id>/submit/",
+        "object_ref": "{\"assignment_id\": 1}",
+        "status": "202",
+        "request_id": "2bcde865d7ab4842b219c88458456ff3",
+        "skill_id": "",
+        "duration_ms": 8,
+        "tokens": null
+      },
+      {
+        "created_at": "2026-12-06T03:35:52.846Z",
+        "actor_id": 3,
+        "course_id": null,
+        "action": "GET api/submission-tasks/<int:task_id>/",
+        "object_ref": "{\"task_id\": 1}",
+        "status": "200",
+        "request_id": "451f02a499e448d2ae652683ddf136a4",
+        "skill_id": "",
+        "duration_ms": 5,
+        "tokens": null
+      },
+      {
+        "created_at": "2026-12-06T03:35:53.857Z",
+        "actor_id": 3,
+        "course_id": null,
+        "action": "GET api/submission-tasks/<int:task_id>/",
+        "object_ref": "{\"task_id\": 1}",
+        "status": "200",
+        "request_id": "22914545a058447da3d0ef23086d1e69",
+        "skill_id": "",
+        "duration_ms": 6,
+        "tokens": null
+      },
+      {
+        "created_at": "2026-12-06T03:35:53.898Z",
+        "actor_id": 4,
+        "course_id": null,
+        "action": "GET api/files/<int:file_id>/download/",
+        "object_ref": "{\"file_id\": 1}",
+        "status": "404",
+        "request_id": "c426dfe3e228497495692624100c371e",
+        "skill_id": "",
+        "duration_ms": 5,
+        "tokens": null
+      }
+    ],
+    "worker_event": {
+      "created_at": "2026-12-06T03:35:53.463Z",
+      "actor_id": 3,
+      "course_id": 1,
+      "action": "submission.process",
+      "object_ref": "1",
+      "status": "succeeded",
+      "request_id": "32fae3cd5bcb4060900556cd6882d3d5",
+      "skill_id": "",
+      "duration_ms": 0,
+      "tokens": null
+    },
+    "task": {
+      "id": 1,
+      "submitted_at": "2026-12-06T03:35:52.827Z",
+      "processing_started_at": "2026-12-06T03:35:53.462Z",
+      "processing_finished_at": "2026-12-06T03:35:53.463Z",
+      "processing_status": "succeeded",
+      "score": null,
+      "published_at": null
+    }
+  }
+}

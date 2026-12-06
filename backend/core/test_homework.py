@@ -6,7 +6,7 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
-from .models import User, Course, Membership, Assignment, SubmissionVersion, StoredFile
+from .models import User, Course, Membership, Assignment, AuditEvent, SubmissionVersion, StoredFile
 
 class HomeworkTests(TestCase):
     def setUp(self):
@@ -51,9 +51,14 @@ class HomeworkTests(TestCase):
             self.assertEqual(self.sc.get(url).data['status'], 'running')
             return exists(name)
 
-        with patch.object(storage, 'exists', side_effect=observe_running):
+        with (patch.object(storage, 'exists', side_effect=observe_running),
+              patch('core.submission_processing.monotonic', side_effect=[10, 10.025])):
             self.assertEqual(scan_submissions(), 1)
         self.assertEqual(scan_submissions(), 0)
+        event = AuditEvent.objects.get(action='submission.process', object_ref=str(task_id))
+        self.assertEqual(event.request_id, response['X-Request-ID'])
+        self.assertEqual(event.actor_id, self.student.pk)
+        self.assertEqual(event.duration_ms, 25)
         task = self.sc.get(url).data
         self.assertEqual(task['status'], 'succeeded')
         self.assertIsNotNone(task['started_at'])

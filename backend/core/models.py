@@ -432,6 +432,7 @@ class SubmissionVersion(models.Model):
         FAILED = 'failed', 'Failed'
 
     processing_status = models.CharField(max_length=9, choices=Processing.choices, null=True, db_index=True)
+    processing_request_id = models.CharField(max_length=64, blank=True, default="")
     processing_started_at = models.DateTimeField(null=True)
     processing_finished_at = models.DateTimeField(null=True)
 
