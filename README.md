@@ -80,9 +80,16 @@ docker compose ps
 
 ```sh
 python scripts/check.py
-python scripts/smoke.py --sandbox --retain-fixtures --output reports/smoke-new-run.local.json
 npx --yes --package=@fission-ai/openspec@1.15.0 openspec validate --all --strict --no-interactive
 ```
+
+HTTP 冒烟会创建并保留合成账号、课程和提交，请在独立的 mock 实例运行。在新演练目录配置 `COMPOSE_PROJECT_NAME=campusclaw-rehearsal`、`APP_PORT=35174` 和 `MODEL_PROVIDER=mock`，按 `.env.example` 为其他宿主端口选择未占用的值，再按上面的步骤启动。
+
+```sh
+python scripts/smoke.py --project campusclaw-rehearsal --base http://127.0.0.1:35174 --sandbox --retain-fixtures --output reports/smoke-rehearsal.local.json
+```
+
+如果调整了配置，请同时更新 `--project` 和 `--base`，确保两者指向同一个已启动的实例。每次运行请选择尚不存在的证据文件路径。
 
 安全检查需要 Python 环境安装 `pip-audit==2.10.1`，并将 Gitleaks 8.30.1 加入 PATH。检查覆盖 Git 历史、待提交文件、四组 Python 锁文件及前端依赖。前端高危及以上阻断，当前全量审计及依赖覆盖维护依据见 [更新记录](reports/dependency-refresh.md)。
 
