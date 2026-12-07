@@ -8,14 +8,11 @@ services:
     ports: !reset []
     restart: unless-stopped
   campus-tools:
-    image: campusclaw-team-campus-tools
     ports: !reset []
     restart: unless-stopped
   sandbox-runner:
-    image: campusclaw-team-sandbox-runner
     restart: unless-stopped
   backend:
-    image: campusclaw-team-backend
     ports: !reset []
     restart: unless-stopped
     environment:
@@ -27,7 +24,6 @@ services:
       DJANGO_HTTPS_ONLY: "1"
       DJANGO_HSTS_SECONDS: "86400"
   frontend:
-    image: campusclaw-team-frontend
     ports: !reset []
     restart: unless-stopped
     volumes:

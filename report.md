@@ -1,6 +1,6 @@
 # CampusClaw 项目报告
 
-- 仓库：[CampusClaw-Team](https://github.com/Tiamstar/CampusClaw-Team)。本轮核对主干 `0c796f9`。
+- 仓库：[CampusClaw-Team](https://github.com/Tiamstar/CampusClaw-Team)。本报告使用 `17cc8a5` 与 `0c796f9` 的运行证据。后续主干 `438c993` 合入了报告修订，运行代码与 `0c796f9` 一致。
 - 演示视频下载地址：待正式录屏上传百度网盘或北大网盘后填写。
 - 分工：陈志康负责[项目基座](docs/baseline-v0.1.0.md)与集成验收。李非凡负责随机组卷及定时任务修复（`4dcd605`）、作业异步受理（`b3939f3`）与演示审计串联（`ab21097`），分别由 PR #2、#4、#5 合入。
 - Harness：Codex，按 [AGENTS.md](AGENTS.md) 读取规约、生成改动、自审和执行验证。

@@ -4,16 +4,18 @@
 
 ## 1 从干净环境启动
 
-在队友机器上的新目录执行，使用独立 Docker 数据和合成身份。Compose 的 worker 使用固定本地镜像名，请在一个没有既有 CampusClaw 数据和容器的 Docker 引擎中运行，使用 Compose 文件的默认项目名以匹配 worker 镜像。若默认端口已占用，按 `.env.example` 调整当前演练的端口。凭据、加入码、验证码以及浏览器请求中的 Authorization 留在私有环境。
+在队友机器上的新目录执行，使用独立 Docker 数据和合成身份。演练使用独立 Compose 项目，命令通过 `COMPOSE_PROJECT_NAME` 指定项目名，后端与 worker 共用该项目的后端镜像。若默认端口已占用，按 `.env.example` 调整当前演练的端口。凭据、加入码、验证码以及浏览器请求中的 Authorization 留在私有环境。
 
 ```sh
 git clone https://github.com/Tiamstar/CampusClaw-Team.git campusclaw-rehearsal
 cd campusclaw-rehearsal
 git rev-parse HEAD
 git status --short
+export COMPOSE_PROJECT_NAME=campusclaw-rehearsal
 python3 scripts/setup_local.py
 docker compose build
 docker compose --profile build build sandbox-image
+docker compose pull db mailpit
 docker compose up -d --no-build --pull never --wait --wait-timeout 180
 docker compose ps
 curl --noproxy '*' --fail http://127.0.0.1:5174/health/

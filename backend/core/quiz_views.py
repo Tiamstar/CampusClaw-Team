@@ -14,7 +14,7 @@ from PIL import Image
 from rest_framework.response import Response
 from .forum_views import api_view,access,text,page
 from .views import fail
-from .assignment_views import score_value
+from .grading_service import score_value
 from .models import (Question,Quiz,QuizAttempt,QuizSaveReceipt,QuizAnswerImage,QuizSuggestion,KnowledgePoint,QuestionImportBatch,Course,QuestionGroup)
 from .quiz_service import (KINDS,question_snapshot,paper,fingerprint,validate_answers,finalize,record_grade,
                            attempt_data,quiz_statistics)

@@ -1,6 +1,6 @@
 """Rehearse production HTTPS on a fresh internal network; retain all resources.
 
-Requires built Compose images and Caddy 2.10.2, no published ports or real keys.
+Builds project-scoped Compose images, with no published ports or real keys.
 The generated private config and logs must be outside the Git repository.
 """
 import argparse
@@ -124,13 +124,15 @@ def main():
         volumes=run(['volume','ls','-q','--filter','label=com.docker.compose.project='+args.project],'existing-volumes.log').strip()
         if existing or volumes:raise RuntimeError('Choose a fresh rehearsal project; existing resources retained')
         owns_resources = True
-        run([*compose,'up','-d','--no-build','--wait','db'],'database.log')
+        run([*compose,'build','backend','frontend','campus-tools','sandbox-runner'],'build.log')
+        run([*compose,'pull','--policy','missing','db','mailpit','caddy'],'pull.log')
+        run([*compose,'up','-d','--no-build','--pull','never','--wait','db'],'database.log')
         run([*compose,'run','--rm','--no-deps','backend','python','manage.py','migrate','--noinput'],'migrate.log')
         # Seed before bootstrap_tools creates its platform service identity.
         # Only this offline initializer skips redirect; live backend keeps HTTPS.
         first=json.loads(run([*compose,'run','--rm','--no-deps','-T','-e','DJANGO_HTTPS_ONLY=0','-e','ACCEPTANCE_FIXTURE_PASSWORD','backend','python','manage.py',
                               'seed_acceptance','--allow-synthetic-fixtures'],'seed.private.json'))
-        run([*compose,'up','-d','--no-build','--wait','--wait-timeout','180'],'start.log')
+        run([*compose,'up','-d','--no-build','--pull','never','--wait','--wait-timeout','180'],'start.log')
         backend=run([*compose,'ps','-q','backend'],'backend-id.log').strip()
         caddy=run([*compose,'ps','-q','caddy'],'caddy-id.log').strip()
         run(['cp',caddy+':/data/caddy/pki/authorities/local/root.crt',str(output/'root.crt')],'export-root.log')

@@ -1,10 +1,20 @@
-# CampusClaw Team · v0.1.0 基础版
+# CampusClaw Team
 
-采用个人项目 `new-campus-claw` 的 `5fb4aa7af535e5b0be463e8c4e4ad4584098c2af` 作为第一轮迭代基座，增加安全回归、审计、依赖锁定与自动检查。基础版支持账号、课程成员、资料与作业提交、课程 Agent、技能及 MCP。E1 测验与 E3 论坛已在本地实施、自测；E4 已实现权重成绩册、快照与 Excel，已补充个人/班级学情及三个真实只读 MCP 工具；已补充教师复核发布的诊断报告与同版 HTML/PDF，其余扩展继续按规约推进。成员独立验收与公网复验待执行。
+CampusClaw 面向高校课程教师和学生，提供资料检索、课程答疑、作业与测验、成绩册和学情分析。AI 提供草稿与建议，正式成绩由确定性规则和教师复核流程控制。
 
-[源码与第一版交付范围](docs/baseline-v0.1.0.md) · [第 9、10 课检查结论](report.md) · [需求与验收](docs/requirements-traceability.md) · [贡献指南](CONTRIBUTING.md)
+[课程项目报告](report.md) · [使用导览](docs/ux-user-guide.md) · [演示复跑](docs/demo-rehearsal.md) · [贡献指南](CONTRIBUTING.md)
 
-本地扩展证据：[安全与公式](docs/security-math.md) · [论坛](docs/forum-delivery.md) · [测验](docs/quiz-delivery.md) · [成绩册第一阶段](docs/gradebook-delivery.md) · [学情与 MCP](docs/learning-mcp-delivery.md) · [知识图谱](docs/graph-delivery.md) · [复习路径与提醒](docs/review-path-delivery.md) · [学情诊断报告](docs/diagnostic-delivery.md)
+## 当前功能与验收入口
+
+| 功能 | 当前实现及证据 |
+| --- | --- |
+| 课程基础与作业 | 登录、课程角色、异步资料索引及课程助手。学生首次提交作业返回 202 与任务 ID，可查询处理状态；教师可以发起 AI 批改草稿，复核并发布正式成绩，学生查看公开的逐项错题与讲解。[资料索引](docs/material-index-delivery.md) · [作业工作流](docs/coursework-ai-delivery.md) |
+| E1 测验与题库 | 五类题、试卷识别草稿、固定与随机组卷、自动保存、服务端截止、确定性客观评分和教师复核。[测验](docs/quiz-delivery.md) · [试卷识别](docs/exam-bank-delivery.md) |
+| E3 论坛 | 帖子回复、匿名、相似讨论、教师确认后发布带引用的 AI 草稿、未答复提醒。[论坛](docs/forum-delivery.md) |
+| E4 成绩册与学情 | 权重、快照、Excel、个人和班级学情，以及经教师复核发布的 HTML/PDF 诊断。[成绩册](docs/gradebook-delivery.md) · [学情与 MCP](docs/learning-mcp-delivery.md) · [诊断报告](docs/diagnostic-delivery.md) |
+| E5 图谱与复习 | 知识点抽取、教师校对与无环审批、掌握度着色、先修复习路径和站内间隔提醒。[知识图谱](docs/graph-delivery.md) · [复习路径](docs/review-path-delivery.md) |
+
+E2 课堂互动、E6 完整预览与笔记、E7 统一通知与日程仍有待交付范围。基础文件预览、成绩通知及复习待办已有实现。组员独立验收、正式手机录屏和真实用户反馈按实际结果登记。公网按本轮约定为附加项，团队容量、RPO、RTO 和保留周期待确定。[选题对照](reports/course-requirements-20261128.md) · [本轮范围](docs/delivery-scope.md)
 
 ## 技术栈
 
@@ -31,13 +41,15 @@ Python 的四个组件都使用各自 requirements.lock。当前异步对话依�
 ```sh
 git clone https://github.com/Tiamstar/CampusClaw-Team.git
 cd CampusClaw-Team
-git switch codex/baseline-v0.1.0
+git switch main
 python scripts/setup_local.py
 docker compose --profile build build sandbox-image
-docker compose up --build -d --wait --wait-timeout 180
+docker compose build
+docker compose pull db mailpit
+docker compose up -d --no-build --pull never --wait --wait-timeout 180
 ```
 
-`setup_local.py` 一次性生成四个随机凭据到 `.env`，已有配置会保留。Compose 使用独立的 `campusclaw-team` 项目名及数据卷。
+`setup_local.py` 一次性生成四个随机凭据到 `.env`，已有配置会保留。Compose 默认项目为 `campusclaw-team`。隔离演练可先设置新的 `COMPOSE_PROJECT_NAME`，并使用独立本机端口。后端和 worker 在同一项目内共用镜像。
 
 隔离镜像下载慢时可指定镜像源重试，其余启动步骤相同。
 
@@ -60,7 +72,7 @@ docker compose ps
 
 默认 mock 可用于本地对话与流程验证。真实模型、RAG 需在 `.env` 填写 `MODEL_PROVIDER`、模型地址、名称和密钥，以及 `EMBEDDING_BASE_URL`、模型、密钥和 2048 维配置，再重建后端。OpenAI/Anthropic 协议及根地址、`/v1` 地址兼容说明见 [模型配置](docs/model-configuration.md)。真实 SMTP 按 `.env.example` 配置。
 
-本轮本机已复用个人项目的模型、Embedding 与 SMTP 配置，实际验证见 [教学更新记录](reports/teaching-update.md)。新克隆环境仍需自行配置这些服务，仓库中的示例保持空值。
+真实服务验证记录见 [教学更新](reports/teaching-update.md)。新克隆使用自己的服务配置，示例中的密钥字段保持为空。
 
 ## 检查与开发
 
@@ -79,9 +91,9 @@ python -m pip install pip-audit==2.10.1
 python scripts/check.py --security
 ```
 
-Linux/macOS 也可运行 `make check` 和 `make check-security`。GitHub Actions 在分支 push 和 PR 时执行检查、构建镜像并保留提交对应的制品。
+Linux/macOS 也可运行 `make check` 和 `make check-security`。GitHub Actions 配置了分支 push 和 PR 的检查与构建。远端运行结论见 [流水线记录](reports/pipeline.md)。
 
-前端热更新可在 `frontend` 下执行 `npm ci`、`npm run dev`，开发代理指向后端本机 8001 端口。后端代码变更后执行 `docker compose up --build -d backend`。
+前端热更新可在 `frontend` 下执行 `npm ci`、`npm run dev`，开发代理指向后端本机 8001 端口。后端代码变更后执行 `docker compose build backend`，再用 `docker compose up -d --no-build --pull never` 更新后端和共用其镜像的 worker。
 
 ## 审计与运维
 
@@ -93,27 +105,24 @@ docker compose logs --tail 100 backend
 docker compose down
 ```
 
-审计中 tokens 为 null 表示尚未采集模型用量。HTTP 耗时表示处理到响应头的时间，工具记录有独立执行耗时。完整 SSE 耗时及技能监控面板属于后续交付。
+审计中 `tokens=null` 表示未知用量。HTTP 元数据审计和完整响应耗时采用各自口径，监控另有模型、任务、处理和排队时间。成功登录记录账号 ID，异步作业的受理与终态共享原请求 ID。[耗时监控](docs/latency-monitor-delivery.md) · [作业审计复验](reports/review-demo-audit-20261206.md)
 
 `down` 保留数据库和文件卷。独立HTTPS配置、生产端口隔离和可执行内部CA预演见 [生产部署说明](docs/production-deployment.md)；实际18项本地结果见 [审核](reports/https-deployment.md)。生产发布前仍需完成域名/服务器、公网受信证书、备份恢复、容量与独立验收；本机预演不代表公网交付。
 
 完整本地备份与隔离恢复可运行 `python scripts/rehearse_recovery.py --backup-dir ../.backups/recovery-new-run`。目标必须是仓库外的新目录；备份含私人数据，不能上传仓库。脚本不覆盖源库，在独立内部网络恢复并比较所有表、附件及引用，保留备份和停止的恢复容器。前提、实际结果与RPO/RTO限制见 [恢复演练](docs/recovery-rehearsal.md)。
 
-## 规约与下一轮
+## 仓库结构
 
-- [项目章程](docs/project-charter.md) 明确底座与 P0/P1 边界。
-- [架构与数据契约](docs/architecture-and-contracts.md) 描述后续扩展的逻辑契约。
-- [验收计划](docs/acceptance-plan.md) 保留完整教学闭环的目标。
-- [工程规则](AGENTS.md) 和 [本次变更](openspec/changes/2026-11-04-import-personal-baseline/proposal.md) 约束第一版实现与审核。
+| 路径 | 内容 |
+| --- | --- |
+| `backend/core/` | Django 业务入口、服务、迁移和后端回归 |
+| `frontend/src/` 与 `frontend/tests/` | Vue 工作区、路由、API 客户端和交互回归 |
+| `scripts/` 与 `apitest/` | 统一门禁、冒烟、压测、恢复工具及接口验收反例 |
+| `deploy/`、`mcp_server/`、`sandbox_runner/`、`sandbox_image/` | 部署覆盖、MCP 服务和受控执行 |
+| `openspec/`、`docs/`、`reports/` | 规约、现行操作说明和按执行时间保留的证据 |
 
-成员为李非凡、陈志康，按功能线交叉验收。当前基础版的自动化验证结果与成员交叉验收分别记录。
+## 规约、验收与历史
 
-## 作业提交与教师批改
-
-已支持文字、多附件、人工评分、成绩公开/撤回和文件大窗预览。使用说明、格式限制及验证见 [作业功能交付](docs/homework-review.md)。AI 自动批改和错题闭环尚未实现。
-
-聊天支持行内/块级 LaTeX 公式，历史及流式回复统一渲染。认证限流、成员邮箱隐私和 MCP 响应限制的行为与验证见 [安全与公式修复](docs/security-math.md)。
-
-## E3 答疑论坛
-
-课程内已增加发帖回复、匿名、知识点、@教师、置顶精华、相似讨论提示和教师专用 AI 答疑草稿。草稿必须由教师核对引用并确认后公开，未答复待办由 Compose 的 `forum-worker` 持续扫描并去重。使用、接口、保留的验收记录及限制见 [论坛交付](docs/forum-delivery.md)。E1/E4、E5 完整闭环及公网交叉验收继续推进。
+- 当前演练从 [团队验收包](docs/team-acceptance-packet.md) 开始。复用 [隔离合成夹具](docs/acceptance-fixtures.md)、[课程演示清单](docs/demo-rehearsal.md) 和 [录屏脚本](docs/demo-recording-script.md)。
+- [需求追踪矩阵](docs/requirements-traceability.md) 对应 OpenSpec 和验收编号。[验收计划](docs/acceptance-plan.md) 给出场景，当前完成度以报告和实际执行记录为准。
+- [工程规则](AGENTS.md) 约定规约、自测与成员交叉审核。[项目章程](docs/project-charter.md)、[初期架构草案](docs/architecture-and-contracts.md) 和 [v0.1.0 基座记录](docs/baseline-v0.1.0.md) 保留最初的设计与验收边界。

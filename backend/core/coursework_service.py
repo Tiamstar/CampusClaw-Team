@@ -14,6 +14,7 @@ from pathlib import Path
 from asgiref.sync import async_to_sync
 from django.db import transaction
 from django.utils import timezone
+from .grading_service import score_value
 from .models import (Course, Membership, Submission, SubmissionVersion,
                      CourseworkSettings, CourseworkTask)
 from .quiz_service import fingerprint
@@ -74,11 +75,6 @@ def enqueue_guidance(course_id, user, question, key, request_id='', retry_of=Non
         return task
 
 
-def maximum(raw, limit):
-    from .assignment_views import score_value
-    return score_value(raw, limit)
-
-
 def rubric_items(raw, total):
     if not isinstance(raw, list) or not 1 <= len(raw) <= 20:
         raise ValueError('请填写 1–20 项评分标准')
@@ -88,7 +84,7 @@ def rubric_items(raw, total):
         title, reference = row.get('title'), row.get('reference', '')
         if not isinstance(title, str) or not title.strip() or len(title) > 200 or not isinstance(reference, str) or len(reference) > 5000:
             raise ValueError('每项名称须为 1–200 字，参考答案最多 5000 字')
-        value = maximum(row.get('maximum'), total)
+        value = score_value(row.get('maximum'), total)
         if value <= 0: raise ValueError('每项满分须大于零')
         result.append({'id': f'c{i+1}', 'title': title.strip(), 'reference': reference, 'maximum': str(value)})
     if sum(Decimal(r['maximum']) for r in result) != total:
@@ -242,7 +238,7 @@ def validate_output(raw, basis, kind):
     for expected, row in zip(basis['rubric'], raw['items']):
         if not isinstance(row, dict) or set(row) != {'id', 'score', 'feedback'} or row['id'] != expected['id']:
             raise ValueError('模型改变了评分标准')
-        score = maximum(row['score'], Decimal(expected['maximum']))
+        score = score_value(row['score'], Decimal(expected['maximum']))
         if not isinstance(row['feedback'], str) or not 1 <= len(row['feedback'].strip()) <= 2000:
             raise ValueError('模型评分反馈无效')
         items.append({**expected, 'score': str(score), 'feedback': row['feedback'].strip()})
