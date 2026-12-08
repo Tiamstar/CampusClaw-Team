@@ -14,8 +14,9 @@
 ## 权限与班级隔离
 
 - 班级是隔离边界。所有按课程的列表和按 ID 访问都先解析课程，再用真实 `Membership`（课程、用户、角色）加 `user.is_active` 判定，不信任请求体里的角色或课程。
-- 外班身份访问课程资源返回 404；同班但角色不足返回 403。不先 `get_object_or_404` 再判 403，避免泄露对象是否存在。
-- 新代码不要再复制成员查询的变体；现有 helper 的差异（是否检查 `is_active`、返回 403 还是 404）见 [docs/security.md](../docs/security.md) 的已知限制，改动前先统一再扩展。
+- 非课程成员按 ID 访问返回 404，响应体与不存在的资源完全相同；课程成员但角色不足返回 403。统一用 `core/errors.py` 的 `require_member`、`not_found`，不要自己拼 404 文案，也不要先 `get_object_or_404` 再判 403，避免泄露对象是否存在（回归见 `test_error_contract.py`）。
+- 所有 `/api/` 错误体只有 `{"error": "固定中文"}`，不输出 `detail`、英文默认文案或内部模型名；新视图抛 DRF 异常即可，由 `core.errors.exception_handler` 转换。
+- 新代码不要再复制成员查询的变体；现有 helper 是否检查 `is_active` 的差异见 [docs/security.md](../docs/security.md) 的已知限制。
 - 工具与 MCP 执行时再次检查授权，不沿用生成提示词时的结果（`test_baseline_security.ToolReauthorizationTests`）。
 - 被拒绝的请求也写审计（`RequestAuditMiddleware`），不要在视图里吞掉 401、403。
 

@@ -1,6 +1,6 @@
 # 接口总表
 
-写给对接前端、写接口用例或排查权限问题的开发者：列出 `backend/core/urls.py`（127 条）与 `backend/campus/urls.py`（站点级 3 条）的全部路由，以及每条路由的权限要求。各接口的请求字段、限额和失败路径见“文档”列指向的功能文档，本表不重复。
+写给对接前端、写接口用例或排查权限问题的开发者：列出 `backend/core/urls.py`（128 条）与 `backend/campus/urls.py`（站点级 3 条）的全部路由，以及每条路由的权限要求。各接口的请求字段、限额和失败路径见“文档”列指向的功能文档，本表不重复。
 
 ## 约定
 
@@ -8,18 +8,20 @@
 | --- | --- |
 | 前缀 | `core/urls.py` 的路由都挂在 `/api/` 下，表中路径省略该前缀；`{x}` 对应 urls.py 中的 `<int:x>` |
 | 认证 | 默认 `IsAuthenticated` + JWT Bearer，未登录 401。仅 `csrf/`、`auth/code/`、`auth/register/`、`auth/login/`、`auth/reset/`、`auth/refresh/` 公开 |
-| 错误体 | `{"error": "原因"}`。字段校验 400，角色不允许 403，对象不可见 404，版本、状态或幂等冲突 409，限流 429 |
+| 错误体 | 只有一个键：`{"error": "原因"}`，文案为固定中文，不含内部模型名或英文默认文案。字段校验 400，课程成员但角色不够 403，对象不存在或非课程成员 404，版本、状态或幂等冲突 409，限流 429 |
+| 非成员 | 不属于该课程的账号按 ID 访问课程级或资源级接口，一律 404，响应体固定为 `{"error":"资源不存在或无权访问"}`，与不存在的 ID 完全相同；撤权后同理。同课程内非所有者（他人答卷、他人提交文件、他人复习计划）仍是 403。原因见 [architecture.md](architecture.md#权限校验的位置) |
+| `/api/` 兜底 | 未匹配的路径（含非整数路径参数）返回 404 JSON，未捕获异常返回 500 JSON `{"error":"服务暂时不可用，请稍后重试"}`；nginx 的 414、400、413、502–504 也返回 JSON。实现 `backend/core/errors.py`，用例 `core.test_error_contract` |
 | 请求体 | 经 `forum_views.api_view` 的写接口要求 JSON 对象，数组或标量返回 400 |
 | 分页 | 列表一般每页 20 条，用 `?page=` 与响应里的 `next_page`；审计事件用 `before` 游标 |
 | 乐观锁 | 修改类接口带整数 `expected_revision`（评分用评分版本，图谱用图谱版本），不一致返回 409 |
 | 异步任务 | 创建后立即返回 201 或 202，状态通过任务详情接口轮询；GET 不触发模型调用，也不写业务表 |
 | 请求号 | 每个 `/api/` 响应带 `X-Request-ID`，同一个号写入审计事件 |
 
-权限列的角色词：公开（无需登录）、登录、成员（本课程任一角色）、教师、学生、本人（资源属主）。“非成员 403/404”指不属于该课程的账号得到的响应，两类并存，原因见 [architecture.md](architecture.md#权限校验的位置)。
+权限列的角色词：公开（无需登录）、登录、成员（本课程任一角色）、教师、学生、本人（资源属主）。权限列写成员的角色要求；非成员的 404 见上表，个别行只为强调才重复。表中 403 均指课程成员角色不够或同课程内非所有者。
 
 ## 常用请求体
 
-下列字段来自视图代码；模拟使用者走查发现它们没写在文档里，调用方只能猜。未知字段会被静默忽略，拼错不会报错。
+下列字段来自视图代码。未知字段会被静默忽略，拼错不会报错。
 
 | 接口 | 请求体 | 说明 |
 | --- | --- | --- |
@@ -27,7 +29,10 @@
 | `POST agent/threads/` | JSON `{"course_id"?, "title"?}` | 创建对话线程；`course_id` 须是本人所属课程，否则 404；标题缺省为“新对话” |
 | `POST agent/threads/{id}/messages/stream/` | JSON `{"content", "use_course_materials"?, "attachments"?}` | `content` 为问题文本，空则 400“消息不能为空”；`use_course_materials` 缺省取课程助手的 `use_knowledge` 配置（新课程默认 false，即默认不检索讲义）；`attachments` 为本人在本课程上传的附件 ID 数组。响应是 SSE，`message_end` 事件含 `citations` |
 | `POST assignments/{id}/submit/` | multipart：`text_content`（≤ 50 000 字）、`files`（可多个，最多 10 个）；请求头 `Idempotency-Key` 或字段 `submission_key`（1–64 位，只允许字母、数字、下划线、连字符，否则 400“提交标识无效”） | 首次返回 202 与 `task_id`；同键同内容重放返回 200 与原任务；同键内容不同返回 409；文字与附件都为空返回 400 |
-| `GET courses/{id}/knowledge/search/` | 查询参数 `q`、`mode`（`keyword`、`vector`、`hybrid`，默认 `hybrid`） | `hybrid` 与 `vector` 需要嵌入服务，未配置时返回 503；`keyword` 不需要；`q` 为空或含 NUL 字符返回 400 |
+| `GET courses/{id}/knowledge/search/` | 查询参数 `q`、`mode`（`keyword`、`vector`、`hybrid`，默认 `hybrid`） | `q` 为空或含 NUL 字符返回 400；`vector` 在嵌入服务不可用时返回 503，`hybrid` 此时降级为关键字结果（200）；关键字检索的子串兜底和 mock 嵌入见 [materials](features/materials.md#检索) |
+| `POST courses/{id}/assignments/` | multipart 或 JSON：`title`（≤ 200 字）、`due_at`（带时区，须晚于当前时间，否则 400“截止时间必须晚于当前时间，请重新选择”）、`description`、`allow_late`、`allowed_extensions`（逗号分隔，空为不限）、`max_file_size_mb`（1–50）、`max_score`、可选 `file` | 201；字段与限额见 [coursework](features/coursework.md) |
+| `DELETE assignments/{id}/` | 无请求体 | 任课教师；204。已有学生提交 409；学生 403；非成员或不存在 404；写审计 `assignment.delete` |
+| `DELETE materials/{id}/` | 无请求体 | 任课教师；204，同时删除片段、向量、索引任务、附件记录与文件。有排队或运行中的索引任务 409；被知识图谱引用 409；学生 403；非成员或不存在 404；写审计 `material.delete` |
 
 ## 认证与账号
 
@@ -47,17 +52,15 @@
 
 ## 课程、成员与通知
 
-非成员得到 403 还是 404 因路由而异，见文末“已知限制”。
-
 | 方法 | 路径 | 视图 | 权限 | 文档 |
 | --- | --- | --- | --- | --- |
 | GET, POST | `courses/` | `views.courses` | 登录；GET 仅返回自己加入的课程；POST 需 `can_create_course`，否则 403 | 本表 |
 | POST | `courses/join/` | `views.join_course` | 登录；凭课程码加入为学生，已加入报错 | 本表 |
-| GET | `courses/{course_id}/` | `views.course_detail` | 成员（非成员 403） | 本表 |
-| GET | `courses/{course_id}/icon/` | `views.course_icon` | 成员（非成员 403） | 本表 |
+| GET | `courses/{course_id}/` | `views.course_detail` | 成员 | 本表 |
+| GET | `courses/{course_id}/icon/` | `views.course_icon` | 成员 | 本表 |
 | POST | `courses/{course_id}/code/reset/` | `views.reset_join_code` | 教师 | 本表 |
 | GET | `courses/{course_id}/members/` | `views.members` | 成员；仅教师可见成员邮箱 | 本表 |
-| GET | `courses/{course_id}/overview/` | `dashboard_views.overview` | 成员（非成员 403）；教师与学生返回不同视图 | 本表 |
+| GET | `courses/{course_id}/overview/` | `dashboard_views.overview` | 成员；教师与学生返回不同视图 | 本表 |
 | GET | `notifications/` | `notification_views.inbox` | 本人；每页 20 条 | 本表 |
 | GET | `notifications/unread-count/` | `notification_views.unread_count` | 本人 | 本表 |
 | POST | `notifications/read-all/` | `notification_views.mark_all_read` | 本人 | 本表 |
@@ -67,14 +70,15 @@
 
 | 方法 | 路径 | 视图 | 权限 | 文档 |
 | --- | --- | --- | --- | --- |
-| GET, POST | `courses/{course_id}/materials/` | `views.materials` | GET 成员；POST 教师，202（非成员 403） | [materials](features/materials.md) |
-| GET | `files/{file_id}/download/` | `views.download_file` | 按文件归属：资料仅本课程成员，作业附件与提交仅教师及提交人本人；资料非成员 404，其余 403 | [materials](features/materials.md) |
+| GET, POST | `courses/{course_id}/materials/` | `views.materials` | GET 成员；POST 教师，202 | [materials](features/materials.md) |
+| DELETE | `materials/{material_id}/` | `views.material_detail` | 教师；204，409 条件见上节 | [materials](features/materials.md) |
+| GET | `files/{file_id}/download/` | `views.download_file` | 按文件归属：资料仅本课程成员，作业附件与提交仅教师及提交人本人；非成员 404，成员无权访问该文件 403 | [materials](features/materials.md) |
 | GET | `files/{file_id}/preview/` | `file_views.preview_file` | 同 download | [materials](features/materials.md) |
 | GET | `materials/{material_id}/preview/` | `agent_views.material_preview` | 成员（非成员 404）；未建立索引 404 | [materials](features/materials.md) |
 | GET | `courses/{course_id}/knowledge/search/` | `agent_views.knowledge_search` | 成员（非成员 404） | [materials](features/materials.md) |
-| POST | `courses/{course_id}/knowledge/reindex/` | `agent_views.reindex_course` | 教师；202；撤权时 403 | [materials](features/materials.md) |
+| POST | `courses/{course_id}/knowledge/reindex/` | `agent_views.reindex_course` | 教师；202 | [materials](features/materials.md) |
 | POST | `materials/{material_id}/reindex/` | `agent_views.reindex_material` | 教师；202 | [materials](features/materials.md) |
-| GET | `materials/{material_id}/index-tasks/` | `index_views.task_history` | 教师；学生 403，非成员 404 | [materials](features/materials.md) |
+| GET | `materials/{material_id}/index-tasks/` | `index_views.task_history` | 教师；学生 403 | [materials](features/materials.md) |
 | GET, POST | `index-tasks/{task_id}/` | `index_views.task_detail` | 教师；POST 为 cancel/retry；撤权 403 | [materials](features/materials.md) |
 
 ## 助手、技能与工具
@@ -110,8 +114,8 @@
 
 | 方法 | 路径 | 视图 | 权限 | 文档 |
 | --- | --- | --- | --- | --- |
-| GET, POST | `courses/{course_id}/assignments/` | `assignment_views.assignments` | GET 成员；POST 教师（非成员 403） | [coursework](features/coursework.md) |
-| GET | `assignments/{assignment_id}/` | `assignment_views.assignment_detail` | 成员（非成员 403） | [coursework](features/coursework.md) |
+| GET, POST | `courses/{course_id}/assignments/` | `assignment_views.assignments` | GET 成员；POST 教师，201；响应含 `is_past_due`、`is_closed`、`effective_extensions`、`extensions_restricted` | [coursework](features/coursework.md) |
+| GET, DELETE | `assignments/{assignment_id}/` | `assignment_views.assignment_detail` | GET 成员，字段同列表；DELETE 教师，204，见上节 | [coursework](features/coursework.md) |
 | GET | `assignments/{assignment_id}/submissions/` | `assignment_views.submissions` | 教师；学生 403 | [coursework](features/coursework.md) |
 | POST | `assignments/{assignment_id}/submit/` | `assignment_views.submit` | 学生；202 + 任务；`submission_key` 幂等 | [coursework](features/coursework.md) |
 | GET | `submission-tasks/{task_id}/` | `assignment_views.submission_task` | 提交人本人或教师；其余 404 | [coursework](features/coursework.md) |
@@ -123,19 +127,19 @@
 | GET, POST | `courses/{course_id}/guidance-tasks/` | `coursework_views.guidance_tasks` | 成员（非成员 404）；创建者自己的任务 | [coursework](features/coursework.md) |
 | GET, POST | `submission-versions/{version_id}/ai-tasks/` | `coursework_views.version_tasks` | 教师；学生仅限本人提交的讲解任务；其余 404 | [coursework](features/coursework.md) |
 | GET, POST | `coursework-tasks/{task_id}/` | `coursework_views.task_detail` | 教师；或任务创建者；其余 404 | [coursework](features/coursework.md) |
-| GET | `courses/{course_id}/wrong-answers/` | `coursework_views.wrong_answers` | 学生本人；教师 403（非成员 404） | [coursework](features/coursework.md) |
+| GET | `courses/{course_id}/wrong-answers/` | `coursework_views.wrong_answers` | 学生本人；教师 403 | [coursework](features/coursework.md) |
 | GET, POST | `submission-versions/{version_id}/wrong-answer-reviews/` | `coursework_views.wrong_answer_reviews` | 学生本人；其余 404 | [coursework](features/coursework.md) |
 
 ## 测验、题库与试卷识别
 
 | 方法 | 路径 | 视图 | 权限 | 文档 |
 | --- | --- | --- | --- | --- |
-| GET, POST | `courses/{course_id}/questions/` | `quiz_views.questions` | 教师，仅本人题目（非成员 403） | [quiz](features/quiz-and-question-bank.md) |
+| GET, POST | `courses/{course_id}/questions/` | `quiz_views.questions` | 教师，仅本人题目 | [quiz](features/quiz-and-question-bank.md) |
 | POST | `courses/{course_id}/questions/import/preview/` | `quiz_views.question_import_preview` | 教师 | [quiz](features/quiz-and-question-bank.md) |
 | POST | `courses/{course_id}/questions/import/commit/` | `quiz_views.question_import_commit` | 教师；幂等键 16–64 位 | [quiz](features/quiz-and-question-bank.md) |
 | GET | `question-import-template/{file_format}/` | `quiz_views.question_import_template` | 登录；`xlsx` 或 `docx` | [quiz](features/quiz-and-question-bank.md) |
 | PUT | `questions/{question_id}/` | `quiz_views.question_detail` | 教师且为题目所有者，否则 403 | [quiz](features/quiz-and-question-bank.md) |
-| GET, POST | `courses/{course_id}/quizzes/` | `quiz_views.quizzes` | GET 成员，学生看不到草稿；POST 教师（非成员 403） | [quiz](features/quiz-and-question-bank.md) |
+| GET, POST | `courses/{course_id}/quizzes/` | `quiz_views.quizzes` | GET 成员，学生看不到草稿；POST 教师 | [quiz](features/quiz-and-question-bank.md) |
 | POST | `quizzes/{quiz_id}/publish/` | `quiz_views.publish_quiz` | 教师；`action`=publish/close/grades_publish/grades_withdraw | [quiz](features/quiz-and-question-bank.md) |
 | GET, POST | `quizzes/{quiz_id}/attempts/` | `quiz_views.attempts` | GET 成员，学生仅本人；POST 学生（教师 403），201 | [quiz](features/quiz-and-question-bank.md) |
 | GET | `quizzes/{quiz_id}/statistics/` | `quiz_views.statistics` | 教师 | [quiz](features/quiz-and-question-bank.md) |
@@ -148,7 +152,7 @@
 | GET, POST | `quiz-attempts/{attempt_id}/suggestion/` | `quiz_views.suggestion` | 教师；AI 评阅建议 | [quiz](features/quiz-and-question-bank.md) |
 | POST | `quiz-attempts/{attempt_id}/images/{question_id}/` | `quiz_views.upload_image` | 答卷本人；简答题手写图，≤ 5 MiB，每题 ≤ 10 张 | [quiz](features/quiz-and-question-bank.md) |
 | GET | `quiz-images/{image_id}/` | `quiz_views.answer_image` | 教师或答卷本人 | [quiz](features/quiz-and-question-bank.md) |
-| GET, POST | `courses/{course_id}/exam-sources/` | `exam_views.sources` | 教师，仅本人上传的试卷（非成员 403） | [quiz](features/quiz-and-question-bank.md) |
+| GET, POST | `courses/{course_id}/exam-sources/` | `exam_views.sources` | 教师，仅本人上传的试卷 | [quiz](features/quiz-and-question-bank.md) |
 | GET, PUT, POST | `exam-sources/{source_id}/` | `exam_views.source_detail` | 教师且为所有者 | [quiz](features/quiz-and-question-bank.md) |
 | GET | `exam-sources/{source_id}/file/` | `exam_views.source_file` | 教师且为所有者 | [quiz](features/quiz-and-question-bank.md) |
 | POST | `courses/{course_id}/question-assets/` | `exam_views.upload_asset` | 教师 | [quiz](features/quiz-and-question-bank.md) |
@@ -158,7 +162,7 @@
 
 ## 论坛
 
-论坛、测验、成绩、图谱、复习、诊断共用 `forum_views.access`：非成员或角色不符一律 403。
+论坛、测验、成绩、图谱、复习、诊断共用 `forum_views.access`（调用 `errors.require_member`）：非成员 404，角色不符 403。
 
 | 方法 | 路径 | 视图 | 权限 | 文档 |
 | --- | --- | --- | --- | --- |
@@ -211,14 +215,14 @@
 
 | 方法 | 路径 | 视图 | 权限 | 文档 |
 | --- | --- | --- | --- | --- |
-| GET | `courses/{course_id}/skill-monitor/` | `telemetry_views.skill_monitor` | 教师；学生 403，非成员 404；`hours`=1/6/24/168 | [observability](features/observability.md) |
-| GET | `courses/{course_id}/audit-events/` | `audit_views.events` | 教师；学生 403，非成员 404；游标分页 | [observability](features/observability.md) |
+| GET | `courses/{course_id}/skill-monitor/` | `telemetry_views.skill_monitor` | 教师；学生 403；`hours`=1/6/24/168 | [observability](features/observability.md) |
+| GET | `courses/{course_id}/audit-events/` | `audit_views.events` | 教师；学生 403；游标分页 | [observability](features/observability.md) |
 
 ## 站点级（`campus/urls.py`）
 
 | 方法 | 路径 | 视图 | 权限 | 文档 |
 | --- | --- | --- | --- | --- |
-| GET, POST | `/admin/` | `admin.site.urls` | Django 管理后台；`is_staff`；用于创建教师邀请码 | 本表 |
+| GET, POST | `/admin/` | `admin.site.urls` | Django 管理后台；`is_staff`；用于创建教师邀请码；带 `Cf-Connecting-Ip` 头的请求（经 Cloudflare 隧道）由 nginx 直接返回 404，见 [deployment.md](deployment.md#公网访问cloudflare-隧道) | 本表 |
 | GET | `/health/` | `core.health.ready` | 公开；就绪检查，数据库不可用返回 503 | 本表 |
 | GET | `/health/live/` | `core.health.live` | 公开；存活检查 | 本表 |
 
@@ -250,7 +254,6 @@ EOF
 
 ## 已知限制
 
-- 非成员对同一课程资源的响应不一致：经 `forum_views.access` 的路由（成绩、测验、论坛、图谱、复习、诊断，以及 `views.py`、`assignment_views.py` 中的课程、资料、作业路由，`submission-tasks/` 除外）返回 403；直接查 `Membership` 的路由（助手、资料检索、作业 AI、索引任务、审计、运维统计）返回 404。403 会暴露课程 ID 存在，课程安全要求是 404 或空结果。统一需要先合并成员校验函数，尚未排期。
-- 成员校验函数有多份实现：`views.member`、`forum_views.access`、`coursework_views.access`、`agent_runtime.require_course_member`，以及各视图内联的 `Membership.objects.filter`。其中 `coursework_views.access` 检查 `user.is_active`，`views.member` 不检查。
+- 成员校验函数仍有多份实现，见 [security.md](security.md#已知限制)。
 - `agent_auth_required` 视图（`agent/*`、资料检索与重建）不经 DRF，没有请求体模式校验，也不进入 DRF 的方法白名单；不支持的方法由视图自行返回 405，个别只读视图对未声明的方法不设限。
 - 没有 OpenAPI 文件。本表由 urls.py 手工核对，改路由时必须同步修改本表；验证脚本只能发现遗漏，发现不了权限描述过期。

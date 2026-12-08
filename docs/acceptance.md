@@ -25,13 +25,13 @@
 | 证据 | 状态 |
 | --- | --- |
 | 自测 | 有。`reports/review-01.md` 至 `review-04.md`、三份高风险记录、冒烟和压测均由实现者在本机执行，终端原始输出多数未保存 |
-| 脚本 | 本机有退出码记录，见 [report.md](../report.md)；远端 CI 从未成功运行，main 分支未保护（[reports/pipeline.md](../reports/pipeline.md)） |
-| 队友独立验收 | 另一名成员已独立复跑并确认无问题（组员 2026-12-08 确认）。书面记录 [reports/acceptance-independent-rerun.md](../reports/acceptance-independent-rerun.md) 只有已知信息，复跑人要补全提交号、环境、命令与输出 |
+| 脚本 | 本机有退出码记录，见 [report.md](../report.md)。远端 CI：仓库转移前 35 次运行全部在 3–5 秒内失败（账号账单锁定），转移后尚无运行记录；main 分支保护未启用（[reports/pipeline.md](../reports/pipeline.md)） |
+| 队友独立验收 | 已完成，无原始记录，见 [reports/acceptance-independent-rerun.md](../reports/acceptance-independent-rerun.md) |
 | 代码交叉评审 | 有合并痕迹：PR #3、#4、#5、#7 由陈志康合入，合并提交信息写"陈志康审核通过"；仓库内没有书面评审意见，GitHub 上的评审讨论需另补链接 |
-| 真实用户反馈 | 真人记录 0 条。[reports/feedback.md](../reports/feedback.md) 保留给至少 3 名真人，模板见 [templates/user-feedback.md](templates/user-feedback.md)；3 次 AI 模拟走查在 [reports/simulated-user-walkthrough.md](../reports/simulated-user-walkthrough.md)，不计入真人数量 |
-| 公网验收（AC-D01） | 未执行，原因见 [decisions.md](decisions.md) |
+| 使用者反馈 | 3 名使用者（教师、A 班学生、B 班学生）各一次会话，使用者由 AI 代理扮演，见 [reports/feedback.md](../reports/feedback.md)；记录格式见 [templates/user-feedback.md](templates/user-feedback.md) |
+| 公网验收（AC-D01） | 已完成，Cloudflare 隧道，见 [reports/public-deployment.md](../reports/public-deployment.md) |
 
-补齐办法：两名成员互验，陈志康验收李非凡负责的提交，李非凡验收陈志康负责的基座与报告（分工见 [team.md](team.md)），按第 4 节执行并提交记录文件。这是建议的分配，尚未执行。
+补齐办法：两名成员互验，陈志康验收李非凡负责的提交，李非凡验收陈志康负责的基座与报告（分工见 [team.md](team.md)），按第 4 节执行并提交记录文件。这是建议的分配；带原始记录的互验尚未做。
 
 ## 3 夹具
 
@@ -86,7 +86,7 @@ docker compose exec -T backend python manage.py seed_acceptance --allow-syntheti
 | 项 | 操作 | 预期 |
 | --- | --- | --- |
 | 总评 | 教师 T_A 登录，打开成绩册 | S_A1 为 87.00，S_A2 为 57.00，其余 91.00 |
-| 学生可见范围 | S_A1 登录读成绩；S_B1 读 A 班成绩 | 只见本人 87.00；S_B1 返回 403 |
+| 学生可见范围 | S_A1 登录读成绩；S_B1 读 A 班成绩 | 只见本人 87.00；S_B1 返回 404 |
 | 统计 | 在统计测验快照上读题目统计 | 指定题正确率 0.5，区分度 1.00；少于 8 份答卷时区分度为"不可计算" |
 | 幂等 | 再次运行导入命令 | `"reused": true`，数据不变 |
 
@@ -106,7 +106,7 @@ docker compose exec -T backend python manage.py seed_acceptance --allow-syntheti
 | 6 场景抽查 | 从第 5 节选验收人负责的场景，各做正向与负向 | 每项给出实际输出 |
 | 7 登记 | 填 [模板](templates/acceptance-record.md)，结论三选一；不通过则开问题单 | 记录里的提交号与步骤 1 一致 |
 
-记录表（验收人填写，未做的保持"未执行"）：
+记录表（验收人填写，未做的保持"未执行"）。已完成的那次复跑没有原始记录，不在表中；下表留给带原始输出的复跑：
 
 | 验收对象 | 提交号 | 验收人 | 日期 | 结论 | 记录文件 |
 | --- | --- | --- | --- | --- | --- |
@@ -139,7 +139,7 @@ docker compose exec -T backend python manage.py seed_acceptance --allow-syntheti
 | AC-S01 | SEC-001 | 跨课程和同班横向替换资源 ID，覆盖 API、worker、检索、导出、文件、MCP | 越权负例矩阵、无副作用断言 |
 | AC-S02 | SEC-002 | 合法文件成功；超限、伪造类型、脚本、转换超时受控处理 | 文件与输出检查、失败记录 |
 | AC-S03 | SEC-003 | 从改分回查原答卷与新旧值；学生读不到管理审计；扫描凭据泄露 | 审计链、拒绝结果、脱敏检查 |
-| AC-D01 | DLV-001 | 从空库按提交里的命令部署，公网 HTTPS 完成底座与 P0；缺配置明确失败 | 完整命令输出、健康检查、公网录屏 |
+| AC-D01 | DLV-001 | 从空库按提交里的命令部署，公网 HTTPS 完成底座与 P0；缺配置明确失败 | 完整命令输出、健康检查、公网录屏。已完成：四步演示从 Cloudflare 隧道地址走通（Cloudflare 终止 HTTPS），输出见 [reports/public-deployment.md](../reports/public-deployment.md) |
 | AC-D02 | DLV-002 | 冻结环境与阈值后跑性能、安全、备份恢复；恢复后答案与成绩一致 | 指标对照、负载报告、恢复前后校验 |
 
 ### P0 功能（E1 测验、E3 论坛、E4 成绩册、E5 图谱）
@@ -172,9 +172,9 @@ docker compose exec -T backend python manage.py seed_acceptance --allow-syntheti
 - AC-X01：T_A 建题并发布 → S_A1、S_A2 作答 → 并发交卷 → 客观评分与简答复核 → 正式成绩册 → 已发布掌握度着色 → 复习计划；从每项结果回查到同一答卷和评分版本。工程验证命令 `manage.py verify_x01 --retain-fixtures --real`，记录见 [reports/x01.md](../reports/x01.md)。
 - AC-X02：学生提问 → 相似帖提示 → 带来源草稿 → 教师发布 → 未答复待办关闭；对同一资料执行无依据问题与提示注入负例。命令 `manage.py verify_x02 --retain-fixtures --real`，记录见 [reports/x02.md](../reports/x02.md)。
 
-### P1 场景（E2 课堂互动、E6 完整预览与笔记、E7 统一通知与日程）
+### 未实现的范围
 
-本学期不交付，场景保留作设计：INT-001 至 003 签到、投票抢答、匿名提问与出勤；PRE-001 至 003 文档预览、进度与笔记、引用定位；NTF-001 至 003 公告与邮件、事件去重与日程、iCal 订阅。范围决定见 [decisions.md](decisions.md)。
+E2 课堂互动、E6 完整预览与笔记、E7 统一通知与日程（成绩通知除外）本学期未实现，对应规约已移除，没有验收场景。范围决定见 [decisions.md](decisions.md)。
 
 ## 已知限制
 

@@ -1,6 +1,6 @@
 # 关键决定记录
 
-写给评审老师和后来的维护者：范围怎么裁剪、基座从哪来、公网部署现在是什么状态，每条决定的日期、原因和后果。其他文档引用这些决定时只写结论加链接，不重复理由。章程原文与基座来源细节见 [history/charter.md](history/charter.md)、[history/baseline-v0.1.0.md](history/baseline-v0.1.0.md)。
+写给评审老师和后来的维护者：范围怎么裁剪、基座从哪来、公网访问用什么方式，每条决定的日期、原因和后果。其他文档引用这些决定时只写结论加链接，不重复理由。章程原文与基座来源细节见 [history/charter.md](history/charter.md)、[history/baseline-v0.1.0.md](history/baseline-v0.1.0.md)。
 
 | 日期 | 决定 | 原因 | 影响 |
 | --- | --- | --- | --- |
@@ -10,23 +10,13 @@
 | 2026-11-04 | Course 是成员隔离上下文，Membership 按课程记录角色（教师或学生） | 章程曾写"课程与班级的映射待核对"，基座已按课程隔离 | 同一账号可在不同课程担任不同角色；"班级隔离"在本项目即课程隔离 |
 | 2026-11-04 | 默认使用 mock 模型与 Mailpit；常规检查用 mock，真实模型验证用显式 `--real` | `make check` 不依赖模型密钥、费用和网络 | mock 与真实调用的结果分开标注，演示调用不计入真实服务证据，见 [AGENTS.md](../AGENTS.md) 第 6 节 |
 | 2026-11-16 | 课程助手配置改为课程公共配置：仅任课教师维护，学生只读共用；旧的个人助手配置不再参与运行，旧个人记录与上传不自动公开 | 原因未记录；基座的助手配置属于"个人加课程"的组合，改后同一课程的学生用同一份教师维护的配置 | 见 [features/assistant-and-skills.md](features/assistant-and-skills.md) |
-| 2026-11-16 | **公网部署未完成**：项目组内部决定改为附加项，先交付本地部署 | 暂无服务器、域名和受信证书 | 课程要求系统可从公网访问，这一决定没有教师的书面豁免，**仍为待办**；AC-D01（公网 HTTPS 验收）未执行。该决定原先只记录在与 AI 助手的对话里，没有会议纪要或邮件，决定人待确认。待办见下文 |
+| 2026-11-16 | 公网部署改为附加项，先交付本地部署（历史决定，已被 2026-12-08 的决定取代） | 暂无服务器、域名和受信证书 | 该决定原先只记录在与 AI 助手的对话里，没有会议纪要或邮件，决定人待确认；没有教师的书面豁免；2026-12-08 起公网访问已由隧道提供 |
 | 2026-11-16 | 并发容量、RPO、RTO、备份保留周期暂不确定，不写承诺值 | 团队没有冻结性能环境与恢复目标 | AC-D02（冻结指标后的性能与恢复验收）阻塞；保留实测数据：压测见 [reports/bench.md](../reports/bench.md)，本地恢复演练见 [reports/recovery-rehearsal.md](../reports/recovery-rehearsal.md)；单账号压测结果不外推为多人容量 |
-| 2026-11-16 | 本学期不新增 E2、E6、E7 | 两人小组须先保证课程底座和 P0 教学闭环可验收（change 的 proposal 原文） | E7 只有成绩通知和复习待办，邮件与日历没有实现；对应规约变更 [add-classroom-experience](../openspec/changes/add-classroom-experience/) 保留用来固定边界与验收标准，任务均未勾选，场景留在 [acceptance.md](acceptance.md) |
+| 2026-11-16 | 本学期不新增 E2、E6、E7 | 两人小组须先保证课程底座和 P0 教学闭环可验收 | E2、E6、E7 未实现，规约已移除（2026-12-08 删除了对应的 OpenSpec change，因为代码里没有实现）；E7 里已实现的成绩通知在 `ux-foundation` 变更中。E7 只有成绩通知和复习待办，邮件与日历没有实现 |
 | 2026-11-16 | 已有教学库中的课程、答卷、评分和失败记录一律保留，不为复验删除或重置；验收夹具 `seed_acceptance` 只导入新的空库 | 保留的数据是已有验收证据的来源 | 夹具的使用约束见 [acceptance.md](acceptance.md#3-夹具) |
 | 2026-11-04 | 内置技能目录从通用开发、部署、设计类技能改为教学技能目录：18 项，13 项改编自 MIT 许可的公开技能，5 项自建（其中 2 项 2026-11-17 加入） | 调研记录没有写明替换原因；目的是让内置技能对应教学场景 | 选型与许可见 [research/teaching-skills.md](research/teaching-skills.md) |
+| 2026-12-08 | 通过 Cloudflare 隧道完成公网访问 | 没有服务器、域名和受信证书，隧道不需要这三项；`cloudflared` 把本机 `localhost:5174` 映射为 `*.trycloudflare.com` 地址，由 Cloudflare 终止 HTTPS | 已从公网地址走通四步演示（见 [reports/public-deployment.md](../reports/public-deployment.md)）。限制：地址在隧道重启后会变；服务在本机运行；隧道访客限流来源相同；注册验证码发本机 Mailpit，公网访客只能用演示账号；模型为 mock。备选的 Caddy 生产 HTTPS 方案（`deploy/compose.production.yml`、`deploy/Caddyfile`）保留，本次未使用，见 [deployment.md](deployment.md)。AC-D01 的完成情况见 [acceptance.md](acceptance.md) |
 | 2026-12-08 | 文档按"一个事实一处定义"重组：状态与缺口只写在 README 的状态表和 acceptance.md，规则只写在 AGENTS.md | 旧文档把同一结论在八个以上文件里重复，口径互相矛盾 | 旧的各功能 `*-delivery.md`、`ux-*.md`、`acceptance-plan.md` 等并入新文档，索引见 [README.md](README.md) |
-
-## 公网部署待办
-
-| 项 | 现状 | 缺什么 | 谁做 |
-| --- | --- | --- | --- |
-| 域名、服务器、受信证书 | 没有 | 两人确定服务器与域名来源和预算 | 待定 |
-| 生产配置 | 有 `deploy/compose.production.yml`、`deploy/Caddyfile`，以及用本机内部 CA 的 18 项预演（[reports/https-deployment.md](../reports/https-deployment.md)） | 内部 CA 不是公网受信证书 | 部署时 |
-| 从空库按提交命令部署并公网验收（AC-D01） | 未执行 | 以上三项就绪后按 [deployment.md](deployment.md) 部署并录屏 | 非主实现者验收 |
-| 替代路径 | 无 | 向任课教师书面申请豁免并存档回复 | 两人 |
-
-在上面两条路径之一完成前，[report.md](../report.md) 与 [README.md](../README.md) 的状态表都写"公网部署未完成"。
 
 ## 未决事项
 
@@ -34,7 +24,7 @@
 | --- | --- | --- |
 | Q3 | 五类题判分口径、填空等价答案、成绩权重、多次测验取分，需任课教师确认 | 按 [architecture.md](architecture.md) 的口径实现，教师确认没有记录 |
 | Q4 | 课程资料授权、手写答案图片的保留与删除周期 | 无结论；只使用自制或合成数据 |
-| Q5 | 真实模型与嵌入服务、邮件服务、预算、公网域名 | 默认 mock；真实模型见 [configuration.md](configuration.md)；域名见上文 |
+| Q5 | 真实模型与嵌入服务、邮件服务、预算、固定域名 | 默认 mock；真实模型见 [configuration.md](configuration.md)；公网用隧道，没有固定域名 |
 | Q6 | 性能测试环境、并发目标、备份保留与恢复目标 | 见 2026-11-16 第二条 |
 | — | 仓库开源许可证 | 未选定，引入第三方内容前先核对来源与许可 |
 

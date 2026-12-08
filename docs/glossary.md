@@ -9,12 +9,12 @@ E1–E7 来自小组最初的选题设计，用来划分功能线。P0 为必做
 | 编号 | 含义 | 优先级 | 状态与文档 |
 | --- | --- | --- | --- |
 | E1 | 测验与题库 | P0 | 已实现，[quiz-and-question-bank](features/quiz-and-question-bank.md) |
-| E2 | 课堂互动（签到、投票抢答、匿名提问） | P1 | 未实现，规约在 `openspec/changes/add-classroom-experience` |
+| E2 | 课堂互动（签到、投票抢答、匿名提问） | P1 | 未实现，规约已移除 |
 | E3 | 论坛 | P0 | 已实现，[forum](features/forum.md) |
 | E4 | 成绩册与学情 | P0 | 已实现，[grades-and-learning](features/grades-and-learning.md) |
 | E5 | 知识图谱与复习 | P0 | 已实现，[knowledge-graph-and-review](features/knowledge-graph-and-review.md) |
-| E6 | 完整预览与笔记 | P1 | 未实现（文件预览已有，目录、阅读进度、笔记没有） |
-| E7 | 统一通知与日程 | P1 | 仅有成绩发布通知，公告、邮件、iCal 未实现 |
+| E6 | 完整预览与笔记 | P1 | 未实现（文件预览已有，目录、阅读进度、笔记没有），规约已移除 |
+| E7 | 统一通知与日程 | P1 | 仅有成绩发布通知（站内），公告、邮件、iCal 未实现，规约已移除 |
 
 ## 需求编号前缀
 
@@ -30,7 +30,6 @@ E1–E7 来自小组最初的选题设计，用来划分功能线。P0 为必做
 | FRM | 论坛（E3） | 同上 |
 | GRD | 成绩册与学情（E4）；GRD-004 为诊断报告，GRD-005 为只读 MCP 数据工具 | 同上 |
 | KNO | 知识图谱与复习（E5） | 同上 |
-| INT / PRE / NTF | 课堂互动（E2）/ 预览与笔记（E6）/ 通知与日程（E7） | `add-classroom-experience` |
 | HW | 作业提交、批改与文件预览 | `homework-review` |
 | EB | 试卷图文识别与教师题库（exam bank） | `exam-bank-agent` |
 | SM | 安全加固与公式展示：SM-001–003 限流、只读配置与成员隐私、MCP 响应上限；SM-004 数学公式安全渲染 | `security-math` |
@@ -42,7 +41,7 @@ E1–E7 来自小组最初的选题设计，用来划分功能线。P0 为必做
 
 | 编号 | 含义 |
 | --- | --- |
-| AC-xNN | 验收用例，字母表示类别：F 底座、A AI 平台、S 安全、D 交付、Q 测验、G 成绩、K 知识图谱、I 互动、P 预览、N 通知、X 跨功能联调；例如 AC-Q03 对应 QZ-003 自动保存。方案见 [acceptance.md](acceptance.md) |
+| AC-xNN | 验收用例，字母表示类别：F 底座、A AI 平台、S 安全、D 交付、Q 测验、G 成绩、K 知识图谱、X 跨功能联调；例如 AC-Q03 对应 QZ-003 自动保存。方案见 [acceptance.md](acceptance.md) |
 | X01 / X02 | 两条跨功能联调场景，对应 AC-X01（建题、并发交卷、评分、成绩册、学情、复习计划）和 AC-X02（提问、相似帖、带来源草稿、教师发布、待办关闭）；命令 `verify_x01`、`verify_x02` |
 | Q1–Q7 | 项目章程里的七个待确认事项（底座来源、身份与任务协议复用、判分口径、资料授权、外部服务、性能与恢复目标、里程碑），见 [history/charter.md](history/charter.md) |
 | M0–M6 | 早期规划的里程碑编号，见 [team.md](team.md) |
@@ -62,12 +61,13 @@ E1–E7 来自小组最初的选题设计，用来划分功能线。P0 为必做
 | 租约（lease） | worker 认领任务时写入的到期时间；worker 崩溃后租约过期，任务被重新认领 |
 | `revision` | 配置或任务上的版本号，更新时必须带上当前值，不符返回 409，用于防止并发覆盖 |
 | 夹具（fixture）/ 合成数据 | 为验收人为构造的账号、课程和提交，不是真实师生数据；文档里的证据标注是否合成 |
-| mock / 真实模型 | `MODEL_PROVIDER=mock` 返回固定文字、不发网络请求；真实模型验证用显式 `--real` 命令，两类结果分开记录 |
+| mock / 真实模型 | `MODEL_PROVIDER=mock` 返回固定文字、不发网络请求，讲义嵌入用确定性哈希向量（非语义，见 [features/materials.md](features/materials.md#嵌入mock-与真实提供方)）；真实模型验证用显式 `--real` 命令，两类结果分开记录 |
 | MCP | Model Context Protocol。平台既是服务端（只读课程数据），也是客户端（调用外部工具），见 [features/mcp.md](features/mcp.md) |
 | RAG / RRF | RAG 为检索增强生成；RRF 为倒数排名融合，用来合并关键词与向量两路检索结果，见 [features/materials.md](features/materials.md) |
 | SSE | Server-Sent Events，助手流式回复所用的单向流 |
 | P95 | 第 95 百分位耗时，从原始样本计算，不对分桶取平均 |
 | SLO / RPO / RTO | 服务水平目标 / 恢复点目标（最多丢失多久的数据）/ 恢复时间目标。本项目均未冻结，见 [deployment.md](deployment.md) |
+| Cloudflare 隧道 | `cloudflared` 把本机 `localhost:5174` 映射到 `https://<随机名>.trycloudflare.com` 的公网访问方式，`make tunnel` 启动，见 [deployment.md](deployment.md#公网访问cloudflare-隧道) |
 | 门禁 | 把检查挂到 CI 并保护 main 分支，不满足不能合入；`make check` 与 `make check-security` 是门禁命令 |
 | 先红后绿 | 先在改动前的代码上跑出失败（红），再修复并跑通（绿），记录于 [reports/gate-red-green.md](../reports/gate-red-green.md) |
 | Harness | 约束 AI 编码的仓库规则体系：根 `AGENTS.md`、`backend/AGENTS.md`、`frontend/AGENTS.md`、OpenSpec 规约和门禁脚本 |

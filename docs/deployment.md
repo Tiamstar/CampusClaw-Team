@@ -1,8 +1,8 @@
-# 部署：本地 Compose、生产 HTTPS 与备份恢复
+# 部署：本地 Compose、公网隧道、生产 HTTPS 与备份恢复
 
-写给要启动、部署或做恢复演练的人：说明本地一键启动的服务构成和镜像源参数，生产 HTTPS 覆盖（Caddy）的用法，以及备份与隔离恢复的命令。环境变量见 [configuration.md](configuration.md)，威胁与控制见 [security.md](security.md)。
+写给要启动、部署或做恢复演练的人：说明本地一键启动的服务构成和镜像源参数，用 Cloudflare 隧道公网访问的方法，备选的生产 HTTPS 覆盖（Caddy）的用法，以及备份与隔离恢复的命令。环境变量见 [configuration.md](configuration.md)，威胁与控制见 [security.md](security.md)。
 
-**现状：公网部署尚未完成。** 缺域名、服务器和受信任的公网证书；课程要求应用可从公网访问，这一项目前不满足。生产覆盖文件与脚本已写好，并在本机内部 CA 上完整预演过（见下），但没有公网地址。恢复点目标（RPO）、恢复时间目标（RTO）和容量目标没有冻结。
+**现状：公网访问已完成（2026-12-08）**，方式是 Cloudflare 隧道，把本机服务暴露为 `*.trycloudflare.com` 地址，见 [公网访问](#公网访问cloudflare-隧道) 和 [reports/public-deployment.md](../reports/public-deployment.md)。带域名与受信证书的 Caddy 生产 HTTPS 方案已写好并在本机内部 CA 上预演过，作为备选保留，本次没有使用。恢复点目标（RPO）、恢复时间目标（RTO）和容量目标没有冻结。
 
 ## 本地 Compose
 
@@ -56,7 +56,39 @@ docker compose --profile build build \
 
 `make up MIRROR_ARGS="--build-arg APT_MIRROR=... --build-arg PIP_INDEX_URL=..."` 会把参数传给 sandbox 镜像、其余镜像和 `make prepare` 的 backend 构建；没有这两个参数的 Dockerfile（前端、MCP 服务、执行代理）会忽略它们，所以 `mcp_server`、`sandbox_runner` 的 pip 与前端的 npm ci 仍走默认源。
 
-## 生产 HTTPS 覆盖
+## 公网访问（Cloudflare 隧道）
+
+没有服务器、域名和证书时，用 `cloudflared` 的 Quick Tunnel 把本机 `http://localhost:5174`（Nginx 前端，反代后端）映射到一个 `https://<随机名>.trycloudflare.com` 地址，Cloudflare 终止 HTTPS。2026-12-08 使用的版本是 cloudflared 2026.12.0，二进制哈希与官方发布页一致；当次地址、四步演示的输出见 [reports/public-deployment.md](../reports/public-deployment.md)。
+
+```bash
+# 1. .env 的 ALLOWED_HOSTS 加上 .trycloudflare.com（开头的点匹配所有子域），然后 make up（已启动则重新执行）
+ALLOWED_HOSTS=localhost,127.0.0.1,backend,.trycloudflare.com
+make up
+# 2. 启动隧道并打印地址（cloudflared 须在 PATH 或 ~/.local/bin）
+make tunnel
+make tunnel-stop        # 停止
+```
+
+`scripts/tunnel.sh` 的行为：先检查 `http://localhost:${APP_PORT:-5174}/health/live/` 可达，没有则提示先 `make up`；已有隧道在运行则直接打印地址；日志、进程号和地址写在仓库根目录的 `.tunnel.log`、`.tunnel.pid`、`.tunnel-url`（都被 Git 忽略）。申请隧道时脚本清除 `http_proxy`、`https_proxy`、`all_proxy` 及其大写形式后直连，因为经共享 HTTP 代理出口时 Cloudflare 返回 429（本次实测）。`cloudflared` 的路径可用环境变量 `CLOUDFLARED` 指定。
+
+访问边界：
+
+| 项 | 行为 |
+| --- | --- |
+| `/admin/` | 经隧道的请求带 `Cf-Connecting-Ip` 头，`frontend/nginx.conf` 对带该头的 `/admin/` 请求返回 404；后台只能从本机 `http://localhost:5174/admin/` 访问 |
+| 后端、数据库、Mailpit、MCP、执行代理 | 不经隧道暴露，端口仍只绑定 `127.0.0.1` 或不发布 |
+| 限流 | 隧道访客在后端看来来源地址相同，细节见 [security.md](security.md#公网隧道cloudflare) |
+
+验证：
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://<make tunnel 打印的地址>/health/        # 期望 200
+curl -s -o /dev/null -w '%{http_code}\n' https://<make tunnel 打印的地址>/admin/         # 期望 404
+```
+
+四步演示从公网地址执行的做法见 [demo.md](demo.md)。
+
+## 生产 HTTPS 覆盖（备选，本次未使用）
 
 `deploy/compose.production.yml` 叠加在 `docker-compose.yml` 上，必须使用新的 Compose 项目（`campusclaw-production`），需要 Compose ≥ 2.24.4（用 `!reset` 去掉本地端口映射）。
 
@@ -137,13 +169,17 @@ curl -fsS http://localhost:5174/health/        # 就绪检查（数据库故障�
 python -m unittest discover -s scripts/tests -p 'test_*.py'   # 生产配置生成、恢复脚本边界、冒烟脚本、安全用例文件（make check 也会执行）
 ```
 
-## 公网交付的出口条件
+## 生产 HTTPS 的验收条件（备选方案，未执行）
 
-域名与证书就绪后，由另一位组员在同一提交上验证并记录公网 URL、提交号、镜像 ID、时间、执行者和脱敏证据：受信任的 HTTPS 与 HTTP 跳转；学生、教师三条主路径；流式对话；真实 SMTP 与模型；越权与失败恢复；备份恢复；冻结后的容量与 RPO/RTO。该记录不存在之前，本文档不声称公网部署完成。
+若改用 Caddy 方案部署到有域名的服务器，由另一位组员在同一提交上验证并记录公网 URL、提交号、镜像 ID、时间、执行者和脱敏证据：受信任的 HTTPS 与 HTTP 跳转；学生、教师三条主路径；流式对话；真实 SMTP 与模型；越权与失败恢复；备份恢复；冻结后的容量与 RPO/RTO。
 
 ## 已知限制
 
-- 公网部署未完成：缺域名、服务器、受信证书；负责人待陈志康、李非凡确定，决定记录见 [decisions.md](decisions.md)。
+- 隧道地址不固定：Quick Tunnel 没有账号也没有可用性保证，`cloudflared` 重启后地址会变，需要同步更新 [report.md](../report.md) 抬头和 [reports/public-deployment.md](../reports/public-deployment.md)。固定地址需要在 Cloudflare 上有域名并改用命名隧道。
+- 服务在本机运行，机器关机、断网或 `cloudflared` 退出时公网不可访问。
+- 注册验证码发到本机 Mailpit，公网访客收不到，只能用提供的演示账号；模型是 mock。
+- 隧道访客共用同一个限流来源，见 [security.md](security.md#公网隧道cloudflare)。
+- Caddy 生产 HTTPS 方案没有部署到公网（没有域名和服务器），决定记录见 [decisions.md](decisions.md)。
 - RPO、RTO、数据保留周期、容量目标没有冻结。恢复演练的计时包含本机建容器、恢复与校验，不是真实故障下的 RTO。
 - 恢复工具备份数据库与媒体，不备份 Caddy 私钥和生产环境变量，这两项需按受控流程另行保管；不支持云数据库、非默认端口或跨网络的数据库。
 - 数据库与文件系统之间不是原子快照，备份应选在没有资料修改的时段。

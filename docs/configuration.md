@@ -25,7 +25,7 @@
 | `MODEL_API_KEY` | 空 | 网关密钥 | 接真实模型时 |
 | `MODEL_NAME` | 空 | 精确的模型 ID；真实协议下为空直接报错 | 接真实模型时 |
 | `ANTHROPIC_API_KEY` | 空 | Anthropic 协议优先使用，空则退回 `MODEL_API_KEY` | 用 Anthropic 协议时 |
-| `EMBEDDING_BASE_URL`（别名 `EMBEDDING_API_BASE`） | 空 | Embedding 服务根地址，请求 `<base>/embeddings` | 要上传讲义并检索时（为空则所有索引任务 `dependency_failed`） |
+| `EMBEDDING_BASE_URL`（别名 `EMBEDDING_API_BASE`） | 空 | Embedding 服务根地址，请求 `<base>/embeddings` | 真实模型提供方时必填；`MODEL_PROVIDER=mock` 且三项都空时用哈希向量，讲义照常可建索引，见 [materials.md](features/materials.md#嵌入mock-与真实提供方) |
 | `EMBEDDING_API_KEY` | 空，退回 `MODEL_API_KEY` | Embedding 密钥 | 同上 |
 | `EMBEDDING_MODEL` | 空 | Embedding 模型 ID | 同上 |
 | `EMBEDDING_DIM`（别名 `EMBEDDING_DIMENSIONS`） | `2048` | 期望维度；返回维度不符则该次索引失败。数据库列固定为 2048 维（`KnowledgeChunk.embedding`），换维度需要迁移 | 一般不改 |
@@ -35,7 +35,7 @@
 | `SANDBOX_URL` | `http://sandbox-runner:8200` | 执行代理地址 | 一般不改 |
 | `APP_PORT` / `API_PORT` / `DB_PORT` | `5174` / `8001` / `5434` | 宿主机映射端口，只绑定 `127.0.0.1` | 端口冲突时 |
 | `MAIL_PORT` / `SMTP_PORT` / `MCP_PORT` | `8026` / `1026` / `8101` | Mailpit 网页、Mailpit SMTP、工具服务 | 端口冲突时 |
-| `ALLOWED_HOSTS` | `localhost,127.0.0.1,backend` | Django Host 白名单 | 用其他域名访问时 |
+| `ALLOWED_HOSTS` | `localhost,127.0.0.1,backend` | Django Host 白名单；开头的点匹配所有子域 | 用其他域名访问时；用 Cloudflare 隧道公网访问时加 `.trycloudflare.com`，见 [deployment.md](deployment.md#公网访问cloudflare-隧道) |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5174,http://127.0.0.1:5174` | 允许的浏览器来源，同时作 CSRF 受信来源 | 改端口或域名时 |
 | `COOKIE_SECURE` | `0` | 设为 `1` 时 CSRF/会话 Cookie 仅走 HTTPS | HTTPS 部署 |
 | `AUTH_TRUST_PROXY_IP` | `1` | 登录限流是否读 `X-Real-IP`；仅在代理覆盖该头且后端端口不对外时安全 | 多一层代理时改 `0` 或重配 |

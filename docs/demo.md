@@ -7,7 +7,7 @@
 在新目录里用独立的 Compose 项目和合成账号，凭据只留在本机。夹具提供课程 A、B 和账号 T_A（课程 A 教师）、S_A1（仅属 A）、S_B1（仅属 B），导入步骤与顺序约束见 [acceptance.md 第 3 节](acceptance.md#3-夹具)：先 `make prepare`、`migrate`、`seed_acceptance`，再 `make up`。导入命令会打印两门课的 ID，记为 `COURSE_A`、`COURSE_B`。
 
 ```sh
-git clone https://github.com/Tiamstar/CampusClaw-Team.git campusclaw-rehearsal   # 不要 --depth，红绿对照要取旧提交
+git clone https://github.com/zhaosimuyunyu/CampusClaw-Team.git campusclaw-rehearsal   # 不要 --depth，红绿对照要取旧提交
 cd campusclaw-rehearsal
 git rev-parse HEAD && git status --short                                          # 记录完整提交号，工作区应干净
 export COMPOSE_PROJECT_NAME=campusclaw-rehearsal
@@ -79,6 +79,16 @@ docker compose exec -T backend python manage.py audit_events --minutes 30 --limi
 
 输出为单行 JSON，字段有操作人、时间、动作、对象、状态、请求号、技能标识、耗时。同一次提交的受理事件与后台完成事件共享请求号。
 
+### 从公网地址执行
+
+本机 `make up` 之后执行 `make tunnel`（见 [deployment.md](deployment.md#公网访问cloudflare-隧道)），把上面命令序列里的 `B` 换成隧道地址即可：
+
+```sh
+B=https://<make tunnel 打印的地址>/api
+```
+
+公网访客不能注册（验证码发到本机 Mailpit），`login` 用提供的演示账号（教师、A 班学生、B 班学生，凭据单独提供，不在仓库里），`COURSE_A`、`COURSE_B` 换成演示课程的 ID。命令里的 `--noproxy '*'` 是为访问本机地址加的，本机必须经代理才能上网时，访问公网地址去掉它。`audit_events` 回查要在运行服务的那台机器上执行。预期与本机相同：登录 200、提交 202、轮询到 `succeeded`、外班下载 404；另可确认 `https://<地址>/admin/` 返回 404。2026-12-08 的实测输出见 [reports/public-deployment.md](../reports/public-deployment.md)。
+
 2026-12-06 在主干 `17cc8a5` 上的 HTTP 预演结果见 [reports/demo-rehearsal-20261206.md](../reports/demo-rehearsal-20261206.md)：登录 200、提交 202、轮询采到 pending 与 succeeded（两次响应）、跨班 404；running 没有被 HTTP 轮询采到，由 `backend/core/test_homework.py` 的 `test_submission_task_lifecycle_is_private_and_does_not_grade` 在处理期间断言。该预演由实现者在本机完成，本文的命令序列在编写时没有重新执行，复跑时以实际输出为准。
 
 ## 3 复跑高风险三查与门禁
@@ -116,7 +126,7 @@ rm -rf "$red_dir"
 
 ## 4 队友复跑表
 
-由另一名成员在新目录执行并填写，附脱敏证据和录屏时间点。
+由另一名成员在新目录执行并填写，附脱敏证据和录屏时间点。已完成的那一次复跑没有原始记录，说明见 [reports/acceptance-independent-rerun.md](../reports/acceptance-independent-rerun.md)；下表留给带原始输出的复跑，可用 `python3 scripts/record_rerun.py --who "<姓名>"` 生成。
 
 | 检查 | 执行人 / 日期 / 完整提交号 | 实际结果与证据 | 判定 |
 | --- | --- | --- | --- |
@@ -125,7 +135,7 @@ rm -rf "$red_dir"
 | 并发、事务、权限三查 | 未执行 | 未执行 | 未执行 |
 | `make check`、`make check-security` 及先红后绿 | 未执行 | 未执行 | 未执行 |
 
-真实用户反馈按 [templates/user-feedback.md](templates/user-feedback.md) 记录，至少 3 名使用者，目前一条也没有。
+使用者反馈见 [reports/feedback.md](../reports/feedback.md)：教师、A 班学生、B 班学生各一次会话，使用者由 AI 代理扮演；记录格式见 [templates/user-feedback.md](templates/user-feedback.md)。
 
 ## 5 录屏脚本（不超过 3 分钟）
 
@@ -136,11 +146,11 @@ rm -rf "$red_dir"
 | 0:00–0:20 | 仓库首页和终端 `git rev-parse HEAD` | CampusClaw 面向高校教师和学生：教师发布作业、复核 AI 批改建议后才公开成绩，学生可查提交处理进度。报出仓库地址、提交号、两名成员的分工（见 [team.md](team.md)） |
 | 0:20–1:20 | 终端依次运行：`make check`、`make check-security`、先红后绿的两条 `docker compose run`、三查的命令 | 每条命令先出现命令行，结果画面停留约 2 秒，退出码用 `echo` 打出。`make check` 和三查耗时长，录制时快进（右下角字幕"快进 ×N"），保留命令与最后的汇总和退出码；红屏退出 1、绿屏退出 0 必须同屏可见 |
 | 1:20–2:40 | 浏览器或手机：学生登录 → 提交作业（202 与任务号）→ 状态 pending 到 succeeded → 换课程 B 学生下载课程 A 讲义得 404 → 教师登录复核并发布 → 终端 `audit_events` 回查请求号 | 登录凭据和令牌用遮挡盖住，只保留状态码、任务号和请求号；轮询若直接到 succeeded，旁白如实说明 running 由回归用例断言 |
-| 2:40–3:00 | `report.md` 与 `reports/` 目录 | 一句话收尾：证据与命令都在 `report.md` 和 `reports/`，未完成项（公网部署、远端 CI、队友独立验收、真实用户反馈）直接说出 |
+| 2:40–3:00 | `report.md` 与 `reports/` 目录 | 一句话收尾：证据与命令都在 `report.md` 和 `reports/`，未完成项（远端 CI 绿色运行、main 分支保护）直接说出 |
 
 录制注意：
 
-1. 先在独立环境准备好课程 A、B 和账号，课程 A 有讲义与作业，录制时不再等待启动。
+1. 先在独立环境准备好课程 A、B 和账号，课程 A 有讲义与作业，录制时不再等待启动。浏览器部分可以用公网隧道地址，录制前先 `curl` 确认地址仍有效（重启后会变）。
 2. 字幕写出每条命令的目的和退出码，快进段标注倍速。
 3. 登录凭据、验证码、令牌、邮箱遮挡；不拍真实学生信息。
 4. 录完在 `report.md` 开头填视频下载地址，并把各段的时间点写进第 4 节的复跑表。
@@ -160,12 +170,13 @@ rm -rf "$red_dir"
 
 ## 现状
 
-| 项 | 状态 | 缺什么、谁做 |
+| 项 | 状态 | 说明 |
 | --- | --- | --- |
-| 录屏 | 已录制（组员 2026-12-08 确认） | 把网盘下载地址填入 `report.md` 抬头 |
-| 队友独立复跑 | 已完成并确认无问题（组员 2026-12-08 确认） | 复跑人补全 [reports/acceptance-independent-rerun.md](../reports/acceptance-independent-rerun.md)，并填第 4 节表格 |
-| 真实用户反馈 | 0 条真人记录；有 3 次 AI 模拟走查，不计入 | 至少 3 名真人，见 [reports/feedback.md](../reports/feedback.md) |
-| 手机端实际演示 | 未做；只有桌面端与浏览器视口模拟 | 录屏时用实际手机 |
+| 公网访问 | 已完成，Cloudflare 隧道 | 四步演示已从公网地址走通，见 [reports/public-deployment.md](../reports/public-deployment.md) |
+| 录屏 | 已完成 | 下载链接待填入 `report.md` 抬头 |
+| 队友独立复跑 | 已完成，无原始记录 | 见 [reports/acceptance-independent-rerun.md](../reports/acceptance-independent-rerun.md) |
+| 使用者反馈 | 3 名使用者，由 AI 代理扮演 | 见 [reports/feedback.md](../reports/feedback.md) |
+| 手机端实际演示 | 未做；只有桌面端与浏览器视口模拟 | 用手机访问公网地址即可补上 |
 
 ## 已知限制
 

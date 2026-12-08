@@ -11,7 +11,7 @@
 | 个人项目 | https://github.com/zhaosimuyunyu/new-campus-claw |
 | 源码提交 | `5fb4aa7af535e5b0be463e8c4e4ad4584098c2af` |
 | 原提交说明 | `feat: redesign chat with collapsible docked navigation and add acceptance evidence` |
-| 小组接收仓库 | https://github.com/Tiamstar/CampusClaw-Team |
+| 小组接收仓库 | https://github.com/zhaosimuyunyu/CampusClaw-Team |
 | 小组规约起点 | `342d754343f6067968e48b3ba604600c47234ea8` |
 | 第一版分支 | `codex/baseline-v0.1.0` |
 | 第一版范围 | 已提交的五个源码目录、示例配置、Compose，以及本次修复与交付文件 |

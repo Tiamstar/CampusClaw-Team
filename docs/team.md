@@ -4,13 +4,13 @@
 
 ## 1 成员与提交身份
 
-团队只有两名成员。
+团队只有两名成员。仓库地址：https://github.com/zhaosimuyunyu/CampusClaw-Team。
 
 | 成员 | git 作者名 | 说明 |
 | --- | --- | --- |
 | 陈志康 | `Zhikang Chen`、`志康 陈` | 同一人的两种写法；`Zhikang Chen` 出现在网页合并 PR 的提交上 |
 | 李非凡 | `Li Feifan` | |
-| 李非凡 | `Tiamstar` | 李非凡的 GitHub 账号，也是仓库所有者；提交了 2026-10-28 的两个初始提交（项目概览与初始规约）。2026-12-08 由组员确认 |
+| 李非凡 | `Tiamstar` | 李非凡的 GitHub 账号；提交了 2026-10-28 的两个初始提交（项目概览与初始规约）。2026-12-08 由组员确认 |
 
 ## 2 各自负责的模块
 
@@ -39,7 +39,7 @@
 | --- | --- | --- | --- |
 | 规约撰写者 | 李非凡 | 初始规约 `342d754`（2026-10-28）及后续变更目录均由李非凡的两个身份（`Tiamstar`、`Li Feifan`）提交，陈志康没有提交过 `openspec/` 下的文件；2026-12-08 两人共同审阅并确认了重构后的 OpenSpec | 陈志康的审阅没有书面评审意见，以 PR 评论或评审记录补充 |
 | 开发者 | 两人兼任 | 后端与部署基座为陈志康，前端与后续功能迭代为李非凡（第 2 节） | 无 |
-| 验收者 | 两人互验 | 李非凡的 PR 由陈志康合入；陈志康的报告 PR 由李非凡合入；每个 PR 由非作者合入。2026-12-08 组员确认：另一名成员已独立复跑，结论为无问题 | 按 [验收模板](templates/acceptance-record.md) 写成的记录见 [reports/acceptance-independent-rerun.md](../reports/acceptance-independent-rerun.md)，复跑人需补全命令与输出 |
+| 验收者 | 两人互验 | 李非凡的 PR 由陈志康合入；陈志康的报告 PR 由李非凡合入；每个 PR 由非作者合入。2026-12-08 组员确认：另一名成员已独立复跑，结论为无问题 | 没有原始记录；说明与证据分级见 [reports/acceptance-independent-rerun.md](../reports/acceptance-independent-rerun.md)，下次复跑可用 `python3 scripts/record_rerun.py --who "<姓名>"` 生成带原始输出的记录 |
 
 个人贡献记录（[模板](templates/contribution-record.md)）尚未有人填写。
 
@@ -76,10 +76,9 @@ git log --no-merges --format='@@%an' --numstat
 
 | 待办 | 主责 | 验收 / 配合 |
 | --- | --- | --- |
-| 解决 GitHub 账单锁定或迁移仓库，开启 main 分支保护，跑出第一次绿色 CI | 李非凡（账号所有者） | 陈志康核对 CI 日志与分支保护截图 |
-| 公网部署（服务器、域名或隧道、受信证书） | 陈志康（部署基座作者） | 李非凡从公网地址走一遍四步演示并录屏 |
-| 至少 3 名真人使用者的反馈记录 | 各找至少 2 名真人（共 4 名，留余量），自己找的自己记录 | 对方抽查原始记录与截图 |
-| 把录屏下载地址填入 `report.md`；补全独立复跑记录 | 录屏者与复跑者各自负责自己的部分 | 对方核对链接可打开、命令与输出一致 |
+| 仓库已转移（原账号的账单锁定使转移前 35 次 CI 运行全部在 3–5 秒内失败）；在新仓库上验证 CI 能跑绿，并在 Settings → Branches 开启 main 分支保护 | 仓库所有者 | 另一名成员核对 CI 日志与分支保护截图 |
+| 交付前确认公网隧道仍在运行；`cloudflared` 重启后地址会变，需同步更新 `report.md` 抬头和 [reports/public-deployment.md](../reports/public-deployment.md) | 运行隧道的成员 | 另一名成员用 `curl` 访问新地址的 `/health/` |
+| 把录屏下载地址填入 `report.md` | 录屏者 | 对方核对链接可打开 |
 | 汇报 | 各讲三页，见 `PPT修改建议.md` | 彩排互相计时 |
 
 ## 4 协作约定
@@ -110,7 +109,7 @@ git log --no-merges --format='@@%an' --numstat
 | 2026-12-06 | PR #6：课程项目报告 | `438c993` |
 | 2026-12-07 | PR #7：文档与检查脚本整理 | `c506b3f` |
 
-以上仍未完成的交付项：公网部署、远端 CI 与 main 分支保护、真实用户反馈（模拟走查不计入）。录屏与独立复跑已由组员确认完成，链接与书面记录待补。每项缺什么、谁做见 [acceptance.md](acceptance.md)、[demo.md](demo.md) 和 [decisions.md](decisions.md)。
+2026-12-08：公网访问已通过 Cloudflare 隧道完成（[reports/public-deployment.md](../reports/public-deployment.md)）；录屏与独立复跑已完成，录屏链接待填、复跑无原始记录；使用者反馈见 [reports/feedback.md](../reports/feedback.md)。尚未验证的是转移后仓库的远端 CI 绿色运行和 main 分支保护。各项现状见 [acceptance.md](acceptance.md) 和 [demo.md](demo.md)，决定记录见 [decisions.md](decisions.md)。
 
 ## 6 风险
 
@@ -120,7 +119,7 @@ git log --no-merges --format='@@%an' --numstat
 | 评分与图谱口径漂移 | 页面、Excel、MCP 数值不同 | 以同一成绩快照回归 |
 | AI 不稳定或预算耗尽 | 限流、失败、无证据输出 | 模型网关显式降级，保留人工流程；mock 与真实调用分开记录 |
 | 任务重复或断线 | 重复成绩或提醒、界面假保存 | 主责补幂等与状态断言，验收人做并发、重放、断线复测 |
-| 外部部署或服务不可用 | 公网、邮件或转换故障 | 先保证确定性主路径，不把本机预演写成线上成功 |
+| 外部部署或服务不可用 | 隧道断开或地址变化、邮件或转换故障 | 先保证确定性主路径，不把本机预演写成线上成功 |
 | 隐私泄露 | 日志、导出、录屏含真实身份或密钥 | 立即停止传播，撤销凭据，脱敏后再提供证据 |
 
 ## 待确认

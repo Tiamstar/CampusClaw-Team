@@ -115,11 +115,13 @@
 
 | 层 | 位置 | 做什么 |
 | --- | --- | --- |
-| 视图入口 | `views.member`、`forum_views.access(user, course_id, teacher=False)`、直接查 `Membership` | 对象路由先取对象，再用对象自己的 `course_id` 校验成员与角色，不接受客户端传来的课程归属 |
+| 视图入口 | `errors.require_member(user, course_id, role=None)`（`forum_views.access` 是它的包装）、直接查 `Membership` 的视图 | 对象路由先取对象，再用对象自己的 `course_id` 校验成员与角色，不接受客户端传来的课程归属 |
 | 写事务内 | 助手配置、改分、诊断、索引重试等 | 拿到行锁后再查一次教师身份，防止"校验通过后被撤权" |
 | worker | `index_service.teacher_can_run`、`diagnostic_service.still_authorized`、`coursework_service.valid_basis` | 领取与回写时重查发起人资格、技能配置版本和依据指纹 |
 | 读取投影 | `gradebook_service.authorized_grades`、`learning_views.authorized_learning` | 学生只得到本人且已发布的行；页面、图谱、MCP 共用同一函数 |
 | MCP 与下载 | `data_mcp.endpoint`、`file_access.authorized_file` | 每次调用重查 Membership，不信任模型参数里的角色或用户 |
+
+非课程成员访问课程级或资源级接口，一律得到 404 和固定响应体 `{"error":"资源不存在或无权访问"}`，与访问不存在的 ID 完全相同。原因：ID 是连续整数，403 与 404 的差别会让外班账号探测对象是否存在。是课程成员但角色不够返回 403；同课程内非所有者（他人答卷、他人提交文件、复习计划）也返回 403，因为同班本来就能看到这些对象存在。助手对话的 404 规则不变。实现在 `backend/core/errors.py`，用例 `core.test_error_contract`。
 
 所有 `/api/` 请求（包括 401/403/404）由 `core.audit.RequestAuditMiddleware` 写一条 `AuditEvent`，字段为操作人、课程、动作、对象、状态码、请求号、技能标识、耗时、用量；业务关键动作另调 `record_audit`。审计只存元数据，不存请求体和模型文本。
 
@@ -246,4 +248,3 @@ docker compose run --rm --no-deps -e MODEL_PROVIDER=mock backend \
 - 知识点抽取是 HTTP 请求内同步调用模型，不进队列；请求超时或被中断时只能靠 worker 的 5 分钟回收把候选标记失败。
 - 复习与诊断的领取事务只锁任务行；两个 forum-worker 同时领取同一行依靠 `status` 复查，已有状态逻辑用例，没有多进程压测。
 - 锁顺序（测验域 `Quiz` → `Course`，其余 `Course` → 对象）没有自动检查；新增写路径需要人工对照"行锁顺序"表。
-- 非成员 403/404 不一致，见 [api.md](api.md#已知限制)。

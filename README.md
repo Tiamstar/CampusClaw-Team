@@ -9,7 +9,7 @@
 前置：Git、Python 3.13、Docker（Linux 引擎，Compose v2）。首次构建需联网下载镜像和依赖。
 
 ```sh
-git clone https://github.com/Tiamstar/CampusClaw-Team.git
+git clone https://github.com/zhaosimuyunyu/CampusClaw-Team.git
 cd CampusClaw-Team
 make up
 ```
@@ -22,12 +22,13 @@ make up
 | 入口 | 地址 |
 | --- | --- |
 | 应用 | http://localhost:5174 |
+| 公网（隧道，需 `make tunnel`） | 地址见 `make tunnel` 的输出和 [reports/public-deployment.md](reports/public-deployment.md) |
 | 管理后台 | http://localhost:5174/admin/ |
 | 测试邮箱 Mailpit | http://localhost:8026 |
 | 就绪检查（数据库不可用返回 503） | http://localhost:5174/health/ |
 | 存活检查 | http://localhost:5174/health/live/ |
 
-默认使用 mock 模型，可走通登录、作业提交与异步受理、测验与成绩等流程。**讲义索引必须配置嵌入服务**（`EMBEDDING_BASE_URL`、`EMBEDDING_API_KEY`、`EMBEDDING_MODEL`，维度 2048），未配置时上传的讲义索引任务会以 `dependency_failed` 失败，学生检索不到内容；配置方法见 [docs/configuration.md](docs/configuration.md)。
+默认使用 mock 模型，可走通登录、讲义索引与检索、作业提交与异步受理、测验与成绩等流程；mock 模式下讲义用本地哈希向量建索引，只用于演示，不代表语义检索质量。接入真实模型和嵌入服务（`EMBEDDING_BASE_URL`、`EMBEDDING_API_KEY`、`EMBEDDING_MODEL`，维度 2048）见 [docs/configuration.md](docs/configuration.md)；配置了真实模型却缺嵌入服务时索引会失败，不会静默降级。
 
 ## 创建教师和学生账号
 
@@ -102,9 +103,9 @@ make up
 
 | 项目 | 状态 | 依据 |
 | --- | --- | --- |
-| 公网部署 | 未完成：缺域名、服务器和受信证书；`deploy/` 有 HTTPS 覆盖配置与本机内部 CA 演练 | [docs/deployment.md](docs/deployment.md) |
-| 远端 CI | 工作流已配置，但因 GitHub 账号账单锁定从未成功运行；门禁只在本机执行过 | [reports/pipeline.md](reports/pipeline.md) |
-| main 分支保护 | 未启用，需仓库管理员设置必需状态检查 | [reports/pipeline.md](reports/pipeline.md) |
-| 队友独立验收 | 已由另一名成员完成并确认无问题；书面记录待复跑人补全 | [reports/acceptance-independent-rerun.md](reports/acceptance-independent-rerun.md) |
-| 真实用户反馈 | 真人 0 条（要求 ≥3）；3 次 AI 模拟走查另存，不计入 | [reports/feedback.md](reports/feedback.md) |
-| E2 课堂互动、E6 完整预览与笔记、E7 统一通知与日程 | 未做；E7 只有成绩通知与复习待办 | [openspec/changes/add-classroom-experience/](openspec/changes/add-classroom-experience/) |
+| 公网访问 | 已完成：Cloudflare 隧道，从公网走通四步演示。地址在隧道重启后会变；服务在本机运行，关机即不可用 | [reports/public-deployment.md](reports/public-deployment.md) |
+| 远端 CI | 工作流已配置并在本机逐步跑通；仓库转移到新账号后还没有运行记录，绿色运行待验证 | [reports/pipeline.md](reports/pipeline.md) |
+| main 分支保护 | 未启用，需仓库所有者在 Settings → Branches 设置 | [reports/pipeline.md](reports/pipeline.md) |
+| 交叉验证 | 两位成员对每项重大功能做过交叉验证，另一名成员已独立复跑并确认无问题；当时没有原始记录 | [reports/acceptance-independent-rerun.md](reports/acceptance-independent-rerun.md) |
+| 使用者反馈 | 3 名使用者（由 AI 代理扮演）的完整会话与 13 条发现的处理结果 | [reports/feedback.md](reports/feedback.md) |
+| E2 课堂互动、E6 完整预览与笔记、E7 统一通知与日程 | 未实现，规约已移除；成绩通知与复习待办已实现 | [docs/decisions.md](docs/decisions.md) |

@@ -74,5 +74,5 @@ python3 -I -c "import json;d=json.load(open('backend/core/teaching_skills/catalo
 
 ## 已知限制
 
-- 技能的教学效果只验证过加载、代表性对话和脚本执行，没有真实师生反馈（见 [acceptance.md](../acceptance.md)）。
+- 技能的教学效果只验证过加载、代表性对话和脚本执行，没有真实师生反馈；使用者反馈见 [reports/feedback.md](../../reports/feedback.md)。
 - 六个来源的筛选是人工完成的，没有定量对比。
