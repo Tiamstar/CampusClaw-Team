@@ -18,7 +18,7 @@ E1–E7 来自小组最初的选题设计，用来划分功能线。P0 为必做
 
 ## 需求编号前缀
 
-编号形如 `QZ-004`，在 `openspec/changes/<变更>/specs/<能力>/spec.md` 里以 `### Requirement: QZ-004 ...` 定义；每个变更的 `tasks.md` 把编号映射到验证命令。总表见 [requirements-traceability.md](requirements-traceability.md)。
+编号形如 `QZ-004`，在 `openspec/specs/<能力>/spec.md`（进行中的变更在 `openspec/changes/<变更>/specs/<能力>/spec.md`）里以 `### Requirement: QZ-004 ...` 定义；每个变更的 `tasks.md`（已归档的在 `openspec/changes/archive/` 下）把编号映射到验证命令。总表见 [requirements-traceability.md](requirements-traceability.md)。
 
 | 前缀 | 含义 | 所在变更 |
 | --- | --- | --- |
@@ -71,4 +71,4 @@ E1–E7 来自小组最初的选题设计，用来划分功能线。P0 为必做
 | 门禁 | 把检查挂到 CI 并保护 main 分支，不满足不能合入；`make check` 与 `make check-security` 是门禁命令 |
 | 先红后绿 | 先在改动前的代码上跑出失败（红），再修复并跑通（绿），记录于 [reports/gate-red-green.md](../reports/gate-red-green.md) |
 | Harness | 约束 AI 编码的仓库规则体系：根 `AGENTS.md`、`backend/AGENTS.md`、`frontend/AGENTS.md`、OpenSpec 规约和门禁脚本 |
-| OpenSpec / change | 规约驱动开发的工具与目录；一个 change 是 `openspec/changes/<名称>/` 下的 proposal、design、tasks、specs 四件套 |
+| OpenSpec / change | 规约驱动开发的工具与目录；一个 change 是 `openspec/changes/<名称>/` 下的 proposal、design、tasks、specs 四件套；归档后移到 `openspec/changes/archive/<日期>-<名称>/`，规约并入 `openspec/specs/` |

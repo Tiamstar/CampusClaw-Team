@@ -86,7 +86,7 @@ make up
 | `mcp_server/`、`sandbox_runner/`、`sandbox_image/` | MCP 服务、受控执行代理、隔离执行镜像 |
 | `deploy/` | 生产 HTTPS 覆盖配置与本机演练配置 |
 | `scripts/`、`apitest/` | 门禁、冒烟、压测、恢复工具；接口反例 |
-| `openspec/` | 规约与变更（`changes/`、`specs/`） |
+| `openspec/` | 规约与变更：`specs/` 是已归档的长期规约（19 个 capability），`changes/` 放进行中的变更，`changes/archive/` 放 2026-12-08 归档的 8 个 change |
 | `docs/`、`reports/` | 现行文档；评审、三查、压测等证据 |
 
 ## 文档地图
@@ -104,7 +104,7 @@ make up
 | 项目 | 状态 | 依据 |
 | --- | --- | --- |
 | 公网访问 | 已完成：Cloudflare 隧道，从公网走通四步演示。地址在隧道重启后会变；服务在本机运行，关机即不可用 | [reports/public-deployment.md](reports/public-deployment.md) |
-| 远端 CI | 工作流已配置并在本机逐步跑通；仓库转移到新账号后还没有运行记录，绿色运行待验证 | [reports/pipeline.md](reports/pipeline.md) |
+| 远端 CI | 工作流已配置并在本机逐步跑通；仓库转移到新账号后，PR #10 上的运行 #36 成功（8 分 13 秒）。转移前 35 次运行因账号账单锁定失败 | [reports/pipeline.md](reports/pipeline.md) |
 | main 分支保护 | 未启用，需仓库所有者在 Settings → Branches 设置 | [reports/pipeline.md](reports/pipeline.md) |
 | 交叉验证 | 两位成员对每项重大功能做过交叉验证，另一名成员已独立复跑并确认无问题；当时没有原始记录 | [reports/acceptance-independent-rerun.md](reports/acceptance-independent-rerun.md) |
 | 使用者反馈 | 3 名使用者（由 AI 代理扮演）的完整会话与 13 条发现的处理结果 | [reports/feedback.md](reports/feedback.md) |

@@ -11,7 +11,7 @@
 | 3 实现 | 按 `tasks.md` 开发并自测；契约变化先改规约，AI 不得自行扩大范围 |
 | 4 自审与门禁 | 按 AGENTS.md 的七类核查表自审，跑 `make check`、`make check-security` |
 | 5 交叉评审 | 开 PR，由另一名成员评审并在 `reports/review-*.md` 登记 |
-| 6 验收与归档 | 非主实现者按 [docs/acceptance.md](docs/acceptance.md) 在独立环境验收；全部任务通过后 `openspec archive`，规约并入 `openspec/specs/` |
+| 6 验收与归档 | 非主实现者按 [docs/acceptance.md](docs/acceptance.md) 在独立环境验收；全部任务通过后 `openspec archive`，规约并入 `openspec/specs/`，change 原件移到 `openspec/changes/archive/`；已归档的规约要改动时新建 change，不直接改 `openspec/specs/` |
 
 状态以 `tasks.md` 的勾选和 `evidence:` 为准，不在 proposal 中写“已实现”。
 

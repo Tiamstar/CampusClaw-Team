@@ -76,7 +76,7 @@ git log --no-merges --format='@@%an' --numstat
 
 | 待办 | 主责 | 验收 / 配合 |
 | --- | --- | --- |
-| 仓库已转移（原账号的账单锁定使转移前 35 次 CI 运行全部在 3–5 秒内失败）；在新仓库上验证 CI 能跑绿，并在 Settings → Branches 开启 main 分支保护 | 仓库所有者 | 另一名成员核对 CI 日志与分支保护截图 |
+| 仓库已转移（原账号的账单锁定使转移前 35 次 CI 运行全部在 3–5 秒内失败）；新仓库上的 CI 已在 PR #10 上运行成功（#36）；在 Settings → Branches 开启 main 分支保护仍待设置 | 仓库所有者 | 另一名成员核对分支保护截图（CI 日志见运行 #36） |
 | 交付前确认公网隧道仍在运行；`cloudflared` 重启后地址会变，需同步更新 `report.md` 抬头和 [reports/public-deployment.md](../reports/public-deployment.md) | 运行隧道的成员 | 另一名成员用 `curl` 访问新地址的 `/health/` |
 | 把录屏下载地址填入 `report.md` | 录屏者 | 对方核对链接可打开 |
 | 汇报 | 各讲三页，见 `PPT修改建议.md` | 彩排互相计时 |
@@ -109,7 +109,7 @@ git log --no-merges --format='@@%an' --numstat
 | 2026-12-06 | PR #6：课程项目报告 | `438c993` |
 | 2026-12-07 | PR #7：文档与检查脚本整理 | `c506b3f` |
 
-2026-12-08：公网访问已通过 Cloudflare 隧道完成（[reports/public-deployment.md](../reports/public-deployment.md)）；录屏与独立复跑已完成，录屏链接待填、复跑无原始记录；使用者反馈见 [reports/feedback.md](../reports/feedback.md)。尚未验证的是转移后仓库的远端 CI 绿色运行和 main 分支保护。各项现状见 [acceptance.md](acceptance.md) 和 [demo.md](demo.md)，决定记录见 [decisions.md](decisions.md)。
+2026-12-08：公网访问已通过 Cloudflare 隧道完成（[reports/public-deployment.md](../reports/public-deployment.md)）；录屏与独立复跑已完成，录屏链接待填、复跑无原始记录；使用者反馈见 [reports/feedback.md](../reports/feedback.md)。仓库转移后的远端 CI 已在 PR #10 上运行成功（#36）；main 分支保护尚未启用，由仓库所有者设置。各项现状见 [acceptance.md](acceptance.md) 和 [demo.md](demo.md)，决定记录见 [decisions.md](decisions.md)。
 
 ## 6 风险
 

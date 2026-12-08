@@ -41,6 +41,8 @@ student courses 200 ['演示课程A：量子计算导论']
 - 外班访问与访问不存在的资源，状态码和响应体完全相同，无法探测资源是否存在。
 - 经隧道访问 `/admin/` 返回 404：`frontend/nginx.conf` 对带 `Cf-Connecting-Ip` 头的请求拒绝管理后台。后台只能从本机 `http://localhost:5174/admin/` 访问。
 
+复跑：`python3 scripts/verify_public.py --base https://<地址> --creds <账号文件>`（或 `make verify-public BASE=https://<地址> CREDS=<账号文件>`），账号文件放在仓库外；脚本逐步打印 ok 或 FAIL，任一步失败时退出码非 0。
+
 ## 限制
 
 - 地址不固定：无账号的 Quick Tunnel 没有可用性保证，`cloudflared` 重启后地址会变，需要更新 [report.md](../report.md) 抬头和本文件。要固定地址需要在 Cloudflare 上有域名，改用命名隧道。

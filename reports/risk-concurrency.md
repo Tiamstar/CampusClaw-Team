@@ -6,7 +6,7 @@
 | --- | --- |
 | 手段 | 脚本：Django 回归用例（`TransactionTestCase`，真实 PostgreSQL 事务），共 2 项 |
 | 对象 | 测验重复开考、并行人工交卷；资料索引任务重复认领 |
-| 判据 | 同一学生两次开考得到同一份答卷；两次交卷都返回 200，且只写一个评分版本；两个认领方只有一方成功。依据 [QZ-004](../openspec/changes/add-core-teaching-loop/specs/quiz/spec.md) 和第 8 课的重复投递判据 |
+| 判据 | 同一学生两次开考得到同一份答卷；两次交卷都返回 200，且只写一个评分版本；两个认领方只有一方成功。依据 [QZ-004](../openspec/specs/quiz/spec.md) 和第 8 课的重复投递判据 |
 | 机制 | 测验以测验行和答卷行协调状态转换；索引以事务内任务行认领协调消费者 |
 | 用例 | `core.test_quiz.QuizConcurrencyTests.test_repeated_start_and_parallel_submit_only_one_grade`；`core.test_index_tasks.IndexTaskTests.test_parallel_claims_do_not_duplicate_execution` |
 

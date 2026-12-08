@@ -71,7 +71,7 @@ make check-security   # gitleaks、pip-audit、npm audit（需 gitleaks 8.30.1�
 - `make check-security`：退出码 0，gitleaks 无命中，四份 Python 锁文件无已知漏洞，npm 2 低危 3 中危、无高危。
 - 先红后绿：[reports/gate-red-green.md](reports/gate-red-green.md)。旧版 `scan_forum_reminders.py` 上同一组回归退出 1，当前版退出 0，文件内附 2026-12-08 的终端输出。
 - 公网访问：已完成。`make tunnel` 用 Cloudflare 隧道把本机服务暴露为上面的公网地址，从该地址走通四步演示（登录 200、检索命中并带来源、提交 202 后轮询到 succeeded、外班访问 404），经隧道访问 `/admin/` 被拒。输出与限制见 [reports/public-deployment.md](reports/public-deployment.md)。地址在隧道重启后会变，服务在本机运行，关机即不可用。
-- CI：配置在 [.github/workflows/baseline.yml](.github/workflows/baseline.yml)，依次执行 `make check`、`make check-security`、OpenSpec 校验和镜像构建，各步骤已在本机逐步跑通。仓库此前因 GitHub 账号账单锁定，35 次远端运行都在几秒内失败；仓库转到新账号后还没有运行记录，main 分支保护也未启用，所以"CI 拦截合入"还没有证据。[reports/pipeline.md](reports/pipeline.md)
+- CI：配置在 [.github/workflows/baseline.yml](.github/workflows/baseline.yml)，依次执行 `make check`、`make check-security`、OpenSpec 校验和镜像构建，各步骤已在本机逐步跑通。仓库此前因 GitHub 账号账单锁定，35 次远端运行都在几秒内失败；仓库转到新账号后，该工作流在 PR #10（本分支到 main）上运行成功：GitHub Actions 运行 #36，Success，用时 8 分 13 秒，步骤为检出、安装安全工具、构建后端、`make check`、`make check-security`、OpenSpec 校验、构建交付镜像并冒烟（[运行页](https://github.com/zhaosimuyunyu/CampusClaw-Team/actions/runs/48109377132)）。main 分支保护未启用，所以"CI 拦截合入"还没有证据。[reports/pipeline.md](reports/pipeline.md)
 - 演示录屏：已录制，下载地址见抬头；脚本见 [docs/demo.md](docs/demo.md)。
 - 交叉验证：另一名成员已按 [docs/demo.md](docs/demo.md) 独立复跑并确认无问题；当时没有留存原始记录，说明见 [reports/acceptance-independent-rerun.md](reports/acceptance-independent-rerun.md)。
 
@@ -81,4 +81,7 @@ make check-security   # gitleaks、pip-audit、npm audit（需 gitleaks 8.30.1�
 
 ## 未完成项
 
-远端绿色 CI 与 main 分支保护（仓库转移后待推送触发并由所有者设置）。使用者反馈由 AI 代理扮演，没有真人记录，见 [reports/feedback.md](reports/feedback.md) 末尾说明。
+- main 分支保护未启用，由仓库所有者在 Settings → Branches 设置。
+- 使用者反馈由 AI 代理扮演，没有真人记录，见 [reports/feedback.md](reports/feedback.md) 末尾说明。
+- 独立复跑没有原始记录，只有组员陈述，见 [reports/acceptance-independent-rerun.md](reports/acceptance-independent-rerun.md)。
+- 公网地址是 Cloudflare 隧道的临时地址，隧道重启后会变，服务在本机运行，关机即不可用。

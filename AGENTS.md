@@ -4,7 +4,7 @@
 
 ## 1. 读取顺序
 
-1. 任务点名的 `openspec/changes/<change>/`（proposal、design、tasks、specs），以及 `openspec/specs/` 中已归档的规约。写规约的格式规则见 [openspec/config.yaml](openspec/config.yaml) 与 [CONTRIBUTING.md](CONTRIBUTING.md)。
+1. 任务点名的 `openspec/changes/<change>/`（proposal、design、tasks、specs），以及 `openspec/specs/` 中已归档的长期规约（索引见 [openspec/specs/README.md](openspec/specs/README.md)，change 原件在 `openspec/changes/archive/`）。写规约的格式规则见 [openspec/config.yaml](openspec/config.yaml) 与 [CONTRIBUTING.md](CONTRIBUTING.md)。
 2. 要改的目录下的 AGENTS.md。
 3. [docs/architecture.md](docs/architecture.md)（权限矩阵、状态机、评分公式）与 [docs/api.md](docs/api.md)（路由）。
 4. [docs/README.md](docs/README.md) 查其他文档，不要凭印象猜配置和命令。
@@ -24,6 +24,8 @@
 | 7 合入 | 评审通过后合入 main，再勾选 `tasks.md` | `tasks.md` 的 `evidence:` |
 
 `tasks.md` 的复选框只在对应 `verify:` 命令跑过、`evidence:` 能指到测试或报告后勾选。
+
+新工作仍从 `openspec/changes/<change>/` 开始；验收完成后按 [openspec/specs/README.md](openspec/specs/README.md) 的步骤归档，规约并入 `openspec/specs/<capability>/spec.md`，change 原件移到 `openspec/changes/archive/<日期>-<change>/`。已归档的 Requirement 需要改动时，新建 change 用 MODIFIED 条目提出，不直接改 `openspec/specs/` 下的文件。
 
 ## 3. 合入门禁与红线
 
@@ -69,7 +71,7 @@ AI 自审、脚本、人工确认三类手段分别登记。核查按四步拆�
 - 未上报的用量记为未知，不补 0；演示调用不计入真实服务证据。
 - 性能数据写明测试规模（VU 数、时长、账号数），单账号结果不外推为多人容量。
 - 注入失败的结果只说明失败控制生效，不说明模型能抵抗注入；存储原文与页面渲染结论分别验证。
-- 未完成的项目（远端 CI 绿色运行、主干保护）写明缺什么、谁来做，不勾选、不写“通过”。
+- 未完成的项目（如 main 分支保护）写明缺什么、谁来做，不勾选、不写“通过”。
 - 修复前的失败记录和复测记录都保留，不合并成一条。
 
 ## 7. 数据与密钥

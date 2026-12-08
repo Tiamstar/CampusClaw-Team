@@ -2,7 +2,7 @@
 
 > 数字为当时快照，现状见 [report.md](../report.md)。
 
-执行者：Codex 工程自测。不是组员交叉验收。关联 UX-001/002/003 与 openspec/changes/ux-foundation/proposal.md；七方向完整目标仍在进行。
+执行者：Codex 工程自测。不是组员交叉验收。关联 UX-001/002/003 与 openspec/changes/archive/2026-12-08-ux-foundation/proposal.md；七方向完整目标仍在进行。
 
 ## 改动与依据
 

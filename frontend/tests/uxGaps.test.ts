@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Behaviour tests closing the "补测试" items of openspec/changes/ux-foundation (1.4, 1.8, 2.6, 3.5, 4.3).
+// Behaviour tests closing the "补测试" items of openspec/changes/archive/2026-12-08-ux-foundation (1.4, 1.8, 2.6, 3.5, 4.3).
 import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest'
 import {flushPromises,mount} from '@vue/test-utils'
 import {defineComponent,h} from 'vue'

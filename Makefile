@@ -3,7 +3,7 @@ COMPOSE ?= docker compose
 # 国内网络下载慢时：make up MIRROR_ARGS="--build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple --build-arg APT_MIRROR=mirrors.tuna.tsinghua.edu.cn"
 MIRROR_ARGS ?=
 
-.PHONY: help up down prepare check check-security risk tunnel tunnel-stop
+.PHONY: help up down prepare check check-security risk tunnel tunnel-stop verify-public
 
 help:
 	@echo "make up              生成 .env、构建镜像、启动并等待健康检查通过"
@@ -13,6 +13,7 @@ help:
 	@echo "make check-security  密钥扫描、依赖审计（需 gitleaks 8.30.1、pip-audit 2.10.1）"
 	@echo "make tunnel          用 Cloudflare 隧道把本机服务暴露到公网并打印地址（需 cloudflared）"
 	@echo "make tunnel-stop     停止隧道"
+	@echo "make verify-public   对已部署地址走四步演示（BASE=<地址> CREDS=<账号文件>，账号文件放在仓库外）"
 	@echo "make risk            高风险三查：并发、事务、权限共 6 项用例（需 make prepare）"
 
 up:
@@ -53,3 +54,7 @@ tunnel:
 
 tunnel-stop:
 	scripts/tunnel.sh stop
+
+verify-public:
+	@test -n "$(BASE)" -a -n "$(CREDS)" || { echo "用法: make verify-public BASE=https://<地址> CREDS=<账号文件，放在仓库外>"; exit 1; }
+	$(PYTHON) scripts/verify_public.py --base "$(BASE)" --creds "$(CREDS)"

@@ -89,6 +89,8 @@ B=https://<make tunnel 打印的地址>/api
 
 公网访客不能注册（验证码发到本机 Mailpit），`login` 用提供的演示账号（教师、A 班学生、B 班学生，凭据单独提供，不在仓库里），`COURSE_A`、`COURSE_B` 换成演示课程的 ID。命令里的 `--noproxy '*'` 是为访问本机地址加的，本机必须经代理才能上网时，访问公网地址去掉它。`audit_events` 回查要在运行服务的那台机器上执行。预期与本机相同：登录 200、提交 202、轮询到 `succeeded`、外班下载 404；另可确认 `https://<地址>/admin/` 返回 404。2026-12-08 的实测输出见 [reports/public-deployment.md](../reports/public-deployment.md)。
 
+可用脚本复跑这四步（登录、混合检索带来源、提交 202 后轮询到 succeeded、外班访问与不存在资源同为 404）：`python3 scripts/verify_public.py --base https://<地址> --creds <账号文件>`，或 `make verify-public BASE=https://<地址> CREDS=<账号文件>`。账号文件放在仓库外，格式见脚本文件头注释；任一步不符合预期时退出码非 0。
+
 2026-12-06 在主干 `17cc8a5` 上的 HTTP 预演结果见 [reports/demo-rehearsal-20261206.md](../reports/demo-rehearsal-20261206.md)：登录 200、提交 202、轮询采到 pending 与 succeeded（两次响应）、跨班 404；running 没有被 HTTP 轮询采到，由 `backend/core/test_homework.py` 的 `test_submission_task_lifecycle_is_private_and_does_not_grade` 在处理期间断言。该预演由实现者在本机完成，本文的命令序列在编写时没有重新执行，复跑时以实际输出为准。
 
 ## 3 复跑高风险三查与门禁
@@ -146,7 +148,7 @@ rm -rf "$red_dir"
 | 0:00–0:20 | 仓库首页和终端 `git rev-parse HEAD` | CampusClaw 面向高校教师和学生：教师发布作业、复核 AI 批改建议后才公开成绩，学生可查提交处理进度。报出仓库地址、提交号、两名成员的分工（见 [team.md](team.md)） |
 | 0:20–1:20 | 终端依次运行：`make check`、`make check-security`、先红后绿的两条 `docker compose run`、三查的命令 | 每条命令先出现命令行，结果画面停留约 2 秒，退出码用 `echo` 打出。`make check` 和三查耗时长，录制时快进（右下角字幕"快进 ×N"），保留命令与最后的汇总和退出码；红屏退出 1、绿屏退出 0 必须同屏可见 |
 | 1:20–2:40 | 浏览器或手机：学生登录 → 提交作业（202 与任务号）→ 状态 pending 到 succeeded → 换课程 B 学生下载课程 A 讲义得 404 → 教师登录复核并发布 → 终端 `audit_events` 回查请求号 | 登录凭据和令牌用遮挡盖住，只保留状态码、任务号和请求号；轮询若直接到 succeeded，旁白如实说明 running 由回归用例断言 |
-| 2:40–3:00 | `report.md` 与 `reports/` 目录 | 一句话收尾：证据与命令都在 `report.md` 和 `reports/`，未完成项（远端 CI 绿色运行、main 分支保护）直接说出 |
+| 2:40–3:00 | `report.md` 与 `reports/` 目录 | 一句话收尾：证据与命令都在 `report.md` 和 `reports/`，未完成项（main 分支保护等）直接说出 |
 
 录制注意：
 

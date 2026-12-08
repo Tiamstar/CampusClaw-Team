@@ -1,6 +1,6 @@
 # 负例清单与复跑
 
-范围：[add-core-teaching-loop/tasks.md](../openspec/changes/add-core-teaching-loop/tasks.md) 5.2 要求的六类负例：并发保存、重复交卷、晚到任务、模型失败、权限攻击、数据缺失。先在仓库中查找已有用例，缺口补在 `backend/core/test_gap_core.py`，再逐项复跑。全部为 mock 或固定响应的自动回归，不调用真实模型；证据类型是脚本自测，没有队友独立复跑。
+范围：[add-core-teaching-loop/tasks.md](../openspec/changes/archive/2026-12-08-add-core-teaching-loop/tasks.md) 5.2 要求的六类负例：并发保存、重复交卷、晚到任务、模型失败、权限攻击、数据缺失。先在仓库中查找已有用例，缺口补在 `backend/core/test_gap_core.py`，再逐项复跑。全部为 mock 或固定响应的自动回归，不调用真实模型；证据类型是脚本自测，没有队友独立复跑。
 
 | 场景 | 对象 | 用例（模块.类.方法） | 期望 | 来源 | 复跑命令 |
 | --- | --- | --- | --- | --- | --- |

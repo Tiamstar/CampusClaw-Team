@@ -1,6 +1,6 @@
 # 审核记录 03：演示审计缺口（登录操作者与后台请求号）
 
-课程演示要求按请求号回查审计。2026-12-06 在主干 `17cc8a5` 上预演，发现两处缺口：成功登录的审计操作者为空；后台完成事件使用独立请求号且耗时为默认值 0。原始现象保留在 [demo-rehearsal-20261206-evidence.json](demo-rehearsal-20261206-evidence.json)，预演过程见 [demo-rehearsal-20261206.md](demo-rehearsal-20261206.md)。规约依据 [SEC-003 关键操作审计与隐私](../openspec/changes/establish-course-foundation/specs/delivery-security/spec.md) 与 [FND-004 作业批改与错题闭环](../openspec/changes/establish-course-foundation/specs/course-core/spec.md)。
+课程演示要求按请求号回查审计。2026-12-06 在主干 `17cc8a5` 上预演，发现两处缺口：成功登录的审计操作者为空；后台完成事件使用独立请求号且耗时为默认值 0。原始现象保留在 [demo-rehearsal-20261206-evidence.json](demo-rehearsal-20261206-evidence.json)，预演过程见 [demo-rehearsal-20261206.md](demo-rehearsal-20261206.md)。规约依据 [SEC-003 关键操作审计与隐私](../openspec/specs/delivery-security/spec.md) 与 [FND-004 作业批改与错题闭环](../openspec/specs/course-core/spec.md)。
 
 | 项 | 内容 |
 | --- | --- |

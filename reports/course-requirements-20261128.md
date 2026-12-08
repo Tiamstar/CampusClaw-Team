@@ -21,12 +21,12 @@
 | 选题项 | 当前实现与证据 | 待补或待核验 |
 | --- | --- | --- |
 | E1 测验与题库，P0 | 五题型、知识点、随机与固定组卷、冻结试卷、版本自动保存、服务端截止、确定性评分、手写图、AI 建议和教师复核、正确率和区分度。见 [测验交付](../docs/features/quiz-and-question-bank.md) 和 [批量 AI 评阅](review-batch-quiz-review.md)。 | 本轮补强新题库按知识点随机组卷并按题型设分，以及论坛扫描故障后的自动交卷。两位真人同轮走查、真实图文建议逐题语义复核仍待验。 |
-| E2 课堂互动，P1 | [INT-001–003 草案](../openspec/changes/add-classroom-experience/specs/classroom-interaction/spec.md)。 | 签到与补签、投票抢答、匿名弹幕、出勤统计。 |
+| E2 课堂互动，P1 | INT-001–003 草案；本学期未实现，草案已移出 OpenSpec，不再保留。 | 签到与补签、投票抢答、匿名弹幕、出勤统计。 |
 | E3 课程论坛，P0 | 帖子和回复、匿名、@教师、置顶精华、相似帖、带引用的教师 AI 草稿、超时提醒。见 [论坛交付](../docs/features/forum.md)。 | 独立验证未命中拒答、真实引用、确认发布与提醒关闭。 |
 | E4 成绩册与学情，P0 | 权重、汇总、Excel、本人和班级学情、可取消的诊断草稿及同版 HTML/PDF。见 [成绩册](../docs/features/grades-and-learning.md)、[学情 MCP](../docs/features/grades-and-learning.md) 和 [诊断](../docs/features/grades-and-learning.md)。 | 签到／讨论自动归分依赖对应业务规则；诊断结论的数值和措辞仍需队友逐条核查。 |
 | E5 图谱与学习路径，P0 | AI 抽取、教师校对与审批、知识点资源关联、掌握度着色、可取消的先修路径和间隔站内待办。见 [图谱](../docs/features/knowledge-graph-and-review.md) 和 [复习路径](../docs/features/knowledge-graph-and-review.md)。 | 用同一评分窗口由队友回查题目、错题、节点着色及复习顺序。 |
-| E6 预览与笔记，P1 | 有基础文件预览与来源展示。 | 完整 Office 转档与章节目录、跨会话阅读进度、页内私有笔记标注和引用页定位。见 [PRE-001–003](../openspec/changes/add-classroom-experience/specs/preview-notes/spec.md)。 |
-| E7 通知与日程，P1 | 已有成绩通知、论坛教师待办和复习站内待办。 | 课程公告、统一事件和邮件提醒、课程日历与可撤销 iCal 订阅。见 [NTF-001–003](../openspec/changes/add-classroom-experience/specs/notifications-calendar/spec.md)。 |
+| E6 预览与笔记，P1 | 有基础文件预览与来源展示。 | 完整 Office 转档与章节目录、跨会话阅读进度、页内私有笔记标注和引用页定位。规约 PRE-001–003 本学期未实现，已移出 OpenSpec。 |
+| E7 通知与日程，P1 | 已有成绩通知、论坛教师待办和复习站内待办。 | 课程公告、统一事件和邮件提醒、课程日历与可撤销 iCal 订阅。规约 NTF-001–003 本学期未实现，已移出 OpenSpec（成绩通知由 UX-025 提供）。 |
 
 五项 AI 能力在四个 P0 扩展中均有入口。真实模型的输出质量与结构或引用校验应分别验收。答疑、诊断和图谱技能开关见 [教学技能](../docs/features/observability.md)，三个只读 MCP 见 [学情 MCP](../docs/features/grades-and-learning.md)，写入工具的显式确认与重放防护见 [MCP 确认](../docs/features/mcp.md)。日历写入随 E7。
 

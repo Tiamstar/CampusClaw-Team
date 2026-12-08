@@ -2,13 +2,13 @@
 
 配置位于 `.github/workflows/baseline.yml`，在 main、codex 分支 push 或 PR 时执行，同一分支的新运行会取消旧运行。
 
-2026-11-16本地修复：交付冒烟已适配助手revision和MCP一次性确认，独立mock项目29次真实HTTP检查及真实MCP/隔离执行通过，见 [执行记录](ci-smoke.md)。成功/失败保留合成业务数据并逐步写状态，CI失败仍尝试上传脱敏证据；临时runner结束后数据持久性受平台生命周期限制。当前无该提交的GitHub成功运行，不改变下面历史账单阻塞结论。
+2026-11-16本地修复：交付冒烟已适配助手revision和MCP一次性确认，独立mock项目29次真实HTTP检查及真实MCP/隔离执行通过，见 [执行记录](ci-smoke.md)。成功/失败保留合成业务数据并逐步写状态，CI失败仍尝试上传脱敏证据；临时runner结束后数据持久性受平台生命周期限制。当时无该提交的GitHub成功运行（2026-12-08 起的状态见文末更新）。
 
 流水线依次初始化独立配置与数据库、构建后端、执行功能检查、安全检查和 OpenSpec 严格校验，再构建前端、MCP、执行代理及隔离镜像，启动服务并运行真实 HTTP/MCP/隔离执行冒烟。成功后保留对应提交号、镜像元数据和前后端镜像包七天。
 
 基础版源码已提交到 `codex/baseline-v0.1.0`，首个提交为 `87c597ac67aa80dc7f9dc01fc1f1aec6980606a2`。
 
-push 运行 `41791073786` 与 PR 运行 `41791217616` 均在开始执行步骤前被 GitHub 阻断。检查注释明确返回 `The job was not started because your account is locked due to a billing issue.`。这两次运行没有执行测试或构建，当前远端结论为受账号账单限制阻塞。
+push 运行 `41791073786` 与 PR 运行 `41791217616` 均在开始执行步骤前被 GitHub 阻断。检查注释明确返回 `The job was not started because your account is locked due to a billing issue.`。这两次运行没有执行测试或构建，当时的远端结论是受账号账单限制阻塞。
 
 （历史记录）仓库所有者处理账号账单锁定后，可重新运行工作流；仓库已于 2026-12-08 转到新账号，见本文末尾更新。当前本地功能与安全检查结果见 `gate-red-green.md`，本地镜像与真实工具验证见 `boot-reproduce.md`。
 
@@ -23,6 +23,6 @@ push 运行 `41791073786` 与 PR 运行 `41791217616` 均在开始执行步骤�
 ## 2026-12-08 更新：仓库转移后的状态
 
 - 仓库已从 `Tiamstar/CampusClaw-Team` 转到 `zhaosimuyunyu/CampusClaw-Team`，旧地址自动跳转。转移前 Actions 页共 35 次运行（#1 至 #35），全部失败且每次只用 3 至 5 秒，是账号账单锁定的症状。
-- 转移后尚无运行记录：最新一次是 2026-12-07 的 #35。所以"远端绿色"和"CI 拦截合入"都还没有证据，需要推送分支并创建 PR 才会触发。
-- 工作流的每一步都在本机实际跑过：`make check`（退出 0）、`make check-security`（退出 0）、OpenSpec 校验（9 个 change 通过，之后变为 8 个）、镜像构建、`scripts/smoke.py --sandbox`（40 个请求符合预期）。本次把 `timeout-minutes` 从 30 放宽到 60：后端测试约 8 分钟，加上沙箱镜像构建，托管机上可能超过 30 分钟。
-- main 分支保护未启用：在新仓库 Settings → Branches 给 `main` 加规则，要求 PR 和 1 名审批；"必须通过 CI"一项要等 CI 至少运行一次才能选择检查名。
+- 转移后推送分支并创建 PR #10（`li-feifan/final-report-restructure` 到 `main`，8 个提交）触发了运行 #36「Baseline checks and images」：结论 Success，用时 8 分 13 秒，[运行页](https://github.com/zhaosimuyunyu/CampusClaw-Team/actions/runs/48109377132)。步骤为检出、安装安全工具、构建后端、`make check`、`make check-security`、OpenSpec 校验、构建交付镜像并冒烟。这是 PR 分支上的第一次远端绿色运行；main 上的 push 运行要合入后才有，CI 上由缺陷触发的红色运行也没有记录（转移前 35 次失败是账单锁定，不是缺陷）。
+- 转移前，工作流的每一步已在本机实际跑过：`make check`（退出 0）、`make check-security`（退出 0）、OpenSpec 校验（9 个 change 通过，之后变为 8 个）、镜像构建、`scripts/smoke.py --sandbox`（40 个请求符合预期）。本次把 `timeout-minutes` 从 30 放宽到 60：后端测试约 8 分钟，加上沙箱镜像构建，托管机上可能超过 30 分钟。
+- main 分支保护未启用：在新仓库 Settings → Branches 给 `main` 加规则，要求 PR 和 1 名审批；"必须通过 CI"一项要等 CI 至少运行一次才能选择检查名，现在运行 #36 已存在，可以选择 `check` 作业。所有者尚未设置，所以"CI 拦截合入"仍没有证据。

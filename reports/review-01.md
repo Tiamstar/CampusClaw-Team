@@ -1,6 +1,6 @@
 # 审核记录 01：定时任务故障隔离
 
-审的是 `backend/core/management/commands/scan_forum_reminders.py`：论坛提醒扫描抛异常时，后面四项扫描（自动交卷、复习计划、诊断报告、图谱恢复）被跳过，同一故障会连续影响多个扫描周期。规约依据 [QZ-004 幂等交卷与服务端截止](../openspec/changes/add-core-teaching-loop/specs/quiz/spec.md)。
+审的是 `backend/core/management/commands/scan_forum_reminders.py`：论坛提醒扫描抛异常时，后面四项扫描（自动交卷、复习计划、诊断报告、图谱恢复）被跳过，同一故障会连续影响多个扫描周期。规约依据 [QZ-004 幂等交卷与服务端截止](../openspec/specs/quiz/spec.md)。
 
 | 项 | 内容 |
 | --- | --- |

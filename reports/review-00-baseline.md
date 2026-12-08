@@ -1,6 +1,6 @@
 # 审核记录 00：基础版代码审核（历史基线）
 
-2026-11-04 对从个人项目导入的基础版（BASE-001 至 BASE-003，见 [import-personal-baseline](../openspec/changes/import-personal-baseline/proposal.md)）做的七类审核。它在导入时一次性入库（`edb7b72`、`6883d5d`），没有对应的单个修复提交；后续的逐项审核记录从 [review-01](review-01.md) 开始。
+2026-11-04 对从个人项目导入的基础版（BASE-001 至 BASE-003，见 [import-personal-baseline](../openspec/changes/archive/2026-12-08-import-personal-baseline/proposal.md)）做的七类审核。它在导入时一次性入库（`edb7b72`、`6883d5d`），没有对应的单个修复提交；后续的逐项审核记录从 [review-01](review-01.md) 开始。
 
 | 项 | 内容 |
 | --- | --- |

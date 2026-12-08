@@ -16,7 +16,7 @@
 | [risk-transaction](risk-transaction.md) | 事务：上传入队失败整体回滚、重建失败保留旧索引 | 文件内命令（2 项） | 同上 | 同上 |
 | [risk-authz](risk-authz.md) | 权限：同班学生 403、外班 404、撤权后工具被拒 | 文件内命令（2 项） | 同上 | 同上 |
 | [gate-red-green](gate-red-green.md) | 门禁先红后绿：旧版 `scan_forum_reminders.py` 退出 1，修复 `4dcd605` 后退出 0 | 文件内命令 | `.env`、`backend` 镜像；`git` 能取到 `6883d5d` | 本机有记录；终端原始输出未保存，待复跑追加 |
-| [pipeline](pipeline.md) | CI 配置与远端状态 | `gh run list --workflow baseline.yml`；`gh api repos/zhaosimuyunyu/CampusClaw-Team/branches/main/protection` | `gh` 已登录且有仓库权限 | 无绿色远端运行（账单锁定），main 分支未保护（2026-11-16 查询），未复查 |
+| [pipeline](pipeline.md) | CI 配置与远端状态 | `gh run list --workflow baseline.yml`；`gh api repos/zhaosimuyunyu/CampusClaw-Team/branches/main/protection` | `gh` 已登录且有仓库权限 | 转移前 35 次运行因账单锁定失败；转移后 PR #10 上运行 #36 成功；main 分支未保护（2026-11-16 查询，未复查） |
 | [bench](bench.md) | k6 压测：20 VU、60 秒，检索 P95 525.29 → 51.15 ms | 文件内"复现"一节 | 压测夹具 `prepare_benchmark`、k6 镜像 | 数据有效；当前 `scripts/benchmark.js` 已改为 202 流程，submit 数据未用新脚本重测 |
 | [security-fix-log](security-fix-log.md) | 基础版安全缺陷的前后对照 | `docker compose run --rm backend python manage.py test core.test_baseline_security --noinput` | `.env`、`db`、`backend` | 回归在主干通过；原红屏对象 `5fb4aa7` 不在本仓库 |
 | [security-baseline](security-baseline.md) | 密钥扫描、依赖审计结果 | `python3 scripts/check.py --security` | Gitleaks 8.30.1、pip-audit、Node.js 与 npm | 表为 2026-11-04 与 2026-11-16 两个时点；需在当前主干重跑 |
@@ -31,7 +31,7 @@
 | [bench.md](bench.md) 的「202 受理流程」一节 | worker 运行与停止两组的提交压测：P95 223.1 ms 与 365.8 ms，错误 0% | 文件内 k6 命令；原始数据 `bench-submit-202-worker-on.json`、`bench-submit-202-worker-off.json` | k6 镜像、压测夹具 | 已完成 |
 | [acceptance-independent-rerun.md](acceptance-independent-rerun.md) | 交叉验证与独立复跑的情况，按证据来源分级；当时无原始记录 | `python3 scripts/record_rerun.py --who "<姓名>"` 生成带原始输出的记录 | 干净目录 + Docker | 成员陈述，无原始记录 |
 
-没有的东西：远端 CI 绿色运行（仓库转移后尚无运行记录）、main 分支保护、真人使用者反馈（[feedback.md](feedback.md) 的使用者由 AI 代理扮演）。录屏已完成，下载链接填在 [report.md](../report.md) 抬头。
+没有的东西：main 分支保护（远端 CI 已在 PR #10 上运行成功，见 [pipeline.md](pipeline.md)）、真人使用者反馈（[feedback.md](feedback.md) 的使用者由 AI 代理扮演）。录屏已完成，下载链接填在 [report.md](../report.md) 抬头。
 
 ## 2 审核记录 00-04
 
