@@ -10,16 +10,21 @@
 
 - 逐条核对并补强身份与班级成员授权、讲义入库与带来源检索、助手配置与对话、作业批改与错题闭环（`course-core`）。
 - 约束模型网关、RAG、可取消智能体、技能、MCP 确认和技能运行监控（`ai-platform`）。
-- 约束文件与富文本安全、审计字段、注入/XSS/CSRF 反例、HTTPS 部署、性能与恢复证据、CI 门禁和容器交付（`delivery-security`）。
+- 约束文件与富文本安全、审计字段、注入/XSS/CSRF 反例、统一错误体与外班不可探测、公网访问与 HTTPS、检索性能对照、恢复演练、CI 门禁和容器交付（`delivery-security`）。
 - 新增异步三判据（停消费者、恢复、重复投递）、审计七列、CI 门禁与容器交付四组此前未写入规约的要求。
+- 新增 SEC-005：非课程成员对课程级与资源级接口一律 404 且响应体与不存在的资源相同，成员角色不够仍为 403，所有错误只输出固定中文 `error`；原先写“外班 403”的场景相应改为 404。
+- DLV-001 改为已完成：经 Cloudflare Quick Tunnel 暴露本机服务，证据 `reports/public-deployment.md`；Caddy 生产 HTTPS 方案保留为备选。
 
 ## Non-goals
 
 - 不重写课堂底座，也不引入第二套身份或权限系统。
 - 不做测验、论坛、成绩册、知识图谱（见 [add-core-teaching-loop](../add-core-teaching-loop/proposal.md)）。
-- 不做签到、阅读笔记、公告日历（见 [add-classroom-experience](../add-classroom-experience/proposal.md)，本学期不交付）。
+- 不做课堂签到、阅读笔记、公告与日历订阅；这些功能本学期未实现，也没有对应 change。
 - 不迁移无授权的真实教学数据；不接入校园统一认证、支付或其他校园运营功能。
-- 不承诺本 change 内冻结并发容量、RPO/RTO；公网部署作为附加项单独记录状态（见 DLV-001、DLV-002 与 tasks.md）。
+- 不承诺 RPO/RTO/容量指标。
+- 不做后端镜像的多阶段构建与非 root 运行（现为单阶段、root，见 design.md 的 Risks）；DLV-004 对应的“运行身份”场景与任务 4.12 已移出。
+- 不提供固定公网域名；公网访问用 Quick Tunnel，地址会变。
+- 本学期未实现，已移出：DLV-002 中“已冻结指标的验证”“目标尚未冻结”两个场景（并发容量、响应目标、RPO/RTO 的冻结与复测），对应 tasks 原 4.4。
 
 ## Capabilities
 
@@ -27,7 +32,7 @@
 
 - `course-core`：登录、课程成员、讲义、助手配置、作业错题闭环、异步任务三判据。
 - `ai-platform`：模型网关、RAG、可取消智能体、技能启停、MCP 确认、技能运行监控、私有解题引导。
-- `delivery-security`：班级隔离、文件与富文本安全、审计、反例回归、HTTPS、性能与恢复、CI 门禁、容器交付。
+- `delivery-security`：班级隔离、文件与富文本安全、审计、反例回归、统一错误体、公网访问与 HTTPS、检索性能对照、恢复演练、CI 门禁、容器交付。
 
 ### Modified Capabilities
 
@@ -35,8 +40,8 @@
 
 ## Impact
 
-- 代码：`backend/core/` 的认证、课程、资料索引、助手、作业、审计与 MCP 模块；`backend/campus/settings.py`；`docker-compose.yml`、`deploy/`、`.github/workflows/baseline.yml`、`scripts/`。
+- 代码：`backend/core/` 的认证、课程、资料索引、助手、作业、审计与 MCP 模块；`backend/core/errors.py`、`backend/campus/settings.py`；`docker-compose.yml`、`deploy/`、`frontend/nginx.conf`、`.github/workflows/baseline.yml`、`scripts/`（含 `tunnel.sh`）。
 - 接口：[docs/api.md](../../../docs/api.md) 中认证、课程、资料、作业、助手、`/api/agent/*`、`/api/courses/<id>/audit-events/`。
 - 数据：迁移 0001–0009（底座与审计）、0016–0018（课程助手配置、索引任务、作业 AI 任务）、0019–0024（技能监控、确认、耗时、持续告警）、0033–0034（提交异步受理）；见 design.md 迁移计划。
 - 下游：add-core-teaching-loop 与所有后续 change 依赖本 change 的授权链和任务模式。
-- 风险：后端镜像为单阶段、以 root 运行；CI 从未在远端成功运行；公网部署未做。详见 design.md「Risks / Trade-offs」，对应任务在 tasks.md 保持未勾选。
+- 风险：后端镜像为单阶段、以 root 运行（未纳入规约）；仓库已转到新账号，转移后尚无 CI 运行，分支保护需所有者设置；公网地址会变且依赖本机运行。详见 design.md「Risks / Trade-offs」，对应任务在 tasks.md 保持未勾选。

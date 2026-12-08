@@ -28,7 +28,8 @@
 授权链：请求认证（JWT）→ 由 URL 中的资源 ID 解析出该资源所属课程 → 查 `Membership(course, user)` 取角色 → 校验角色与资源归属 → 执行 → 审计。实现落在：
 
 - `views.member(user, course_id, role)`：成员与角色判定，所有课程级视图入口调用。
-- `file_access.authorized_file`：文件下载与预览的唯一入口；讲义对非成员返回 404，作业与提交文件对非成员或他人提交返回 403。
+- `file_access.authorized_file`：文件下载与预览的唯一入口；非课程成员对任何文件一律 404（与不存在的文件一致），同课程内读取他人提交文件返回 403。
+- `errors.require_member(user, course_id, role)`：按真实 `Membership` 判定，非成员抛 404，角色不够抛 403；课程级与资源级视图统一经它（或 `views.member`）进入。
 - 列表接口以 `course_id` 过滤后再返回，详情接口先取对象再比对对象所属课程；请求体中的 `course_id` 不参与授权。
 - worker、检索、MCP 工具在执行时重新检查成员关系（`test_tool_confirmation`、`test_index_tasks` 覆盖撤权后迟到执行）。
 
@@ -37,6 +38,8 @@
 - 只在前端隐藏入口：放弃，直接请求接口即可绕过。
 - 用中间件按 URL 里的 `course_id` 统一拦截：放弃，`/api/files/<id>/`、`/api/submission-versions/<id>/` 这类路径不含课程 ID，中间件拿不到归属。
 - PostgreSQL 行级安全（RLS）：放弃，需要为每个连接设置会话变量，与 Django 连接池和 ORM 迁移不契合，维护成本高于视图层集中校验。
+
+备选方案之二（非成员返回码）：对非成员返回 403。放弃原因：403 与 404 的差别让外班用户能枚举哪些 ID 存在；改为 404 后，存在与不存在的响应完全相同（见 D10）。
 
 ### D2 认证：JWT Bearer 授权 API，Cookie 会话只服务 `/admin/`
 
@@ -95,22 +98,31 @@
 
 模型调用、HTTP 耗时和队列采样存原始行，查询时按结束时间分桶计算百分位，不对 P95 再平均。告警为持续观察状态机（默认连续异常 120 秒触发、连续正常 120 秒恢复，采样间隔超过 90 秒则重新观察）。备选 Prometheus + Grafana 被放弃：需要新增容器，且指标要按课程与角色限制可见性，应用内实现更直接。
 
-### D9 部署分两层
+### D9 部署分三层
 
-本地：`python scripts/setup_local.py` 生成随机 `.env` 后 `docker compose up -d`。生产：`deploy/compose.production.yml` 叠加覆盖（仅边缘代理发布 80/443、Cookie 安全、可信 TLS 代理头），`deploy/Caddyfile` 做 HTTPS；无公网时用 `deploy/compose.rehearsal.yml` 与本地 CA 预演（`scripts/rehearse_https.py`）。备选 Kubernetes 被放弃：三人小组与单机场景下运维成本过高。
+本地：`python scripts/setup_local.py` 生成随机 `.env` 后 `docker compose up -d`。公网（当前使用）：`make tunnel` 调 `scripts/tunnel.sh`，用 Cloudflare Quick Tunnel 把本机 `http://localhost:5174` 暴露为 `https://*.trycloudflare.com`，HTTPS 由 Cloudflare 终止，`.env` 的 `ALLOWED_HOSTS` 需含 `.trycloudflare.com`；`frontend/nginx.conf` 对带 `Cf-Connecting-Ip` 头的 `/admin/` 请求返回 404，后台只能从本机访问；证据见 [reports/public-deployment.md](../../../reports/public-deployment.md)。备选（未使用）：`deploy/compose.production.yml` 叠加覆盖（仅边缘代理发布 80/443、Cookie 安全、可信 TLS 代理头）加 `deploy/Caddyfile` 做带域名的 HTTPS；无公网时用 `deploy/compose.rehearsal.yml` 与本地 CA 预演（`scripts/rehearse_https.py`）。
+
+备选方案：租用服务器加域名走 Caddy。本学期没有服务器与域名，放弃，保留配置与预演；Kubernetes 被放弃：三人小组与单机场景下运维成本过高；Cloudflare 命名隧道需要域名，放弃。
+
+### D10 统一错误体，外班不可探测
+
+所有 `/api/` 错误只输出 `{"error": "<固定中文>"}`。`backend/core/errors.py` 提供：DRF `exception_handler`（把 `NotAuthenticated`、`ParseError`、`MethodNotAllowed` 等转为固定中文，`NotFound` 默认文案转为 `资源不存在或无权访问`，不再输出 `detail`）、`not_found()` 与 `not_found_json()`（给 DRF 视图与普通 Django 视图用同一 404 体）、`api_not_found` 与 `api_server_error`（`/api/` 下未匹配路径、非整数路径参数与未捕获异常返回 JSON，非 `/api/` 路径保持 Django 默认页）。非成员 404、成员角色不够 403、同课程非所有者 403 的划分见 SEC-005。前端 `frontend/src/api.ts` 读取 `error` 字段并对旧的 `detail` 体兼容。`frontend/nginx.conf` 设 `server_tokens off`，400、413、414、502–504 返回 JSON。
+
+备选方案：在中间件里按状态码统一改写响应体。放弃原因：中间件看不到异常是哪类，改写会把 403 与 404 的语义抹平；保留各视图原有文案同样放弃：英文默认文案与模型类名会泄露实现。
 
 ## Risks / Trade-offs
 
 | 风险 | 现状 | 处置 |
 | --- | --- | --- |
-| 后端镜像为单阶段构建，以 root 运行 | `backend/Dockerfile` 无多阶段、无 `USER` | tasks 4.11、4.12 未勾选 |
+| 后端镜像为单阶段构建，以 root 运行 | `backend/Dockerfile` 无多阶段、无 `USER` | 现状如实记录；不做多阶段与非 root，已从 DLV-004 移出（见 proposal 的 Non-goals） |
 | 后端镜像包含全部源码与测试 | Python 应用必须带源码；前端镜像是多阶段，仅含 `dist` | 课程"镜像无源码"只能对前端成立；在 DLV-004 中按"无密钥"判定，源码项记为已知偏差 |
 | `sandbox-runner` 挂载 `/var/run/docker.sock` | `docker-compose.yml` | 仅供本地与受控部署；生产暴露前需改为受限执行方案，记入 Open Questions |
-| CI 配置存在但从未在远端成功运行 | 远端运行被账号账单锁定阻断，见 [流水线记录](../../../reports/pipeline.md) | tasks 4.7 未勾选 |
-| main 分支保护未启用 | 需仓库管理员在 GitHub 设置必需状态检查 | tasks 4.8 未勾选 |
-| 非成员访问返回码不统一 | 讲义下载 404、作业文件 403、成员列表 403 | 规约场景只对已有测试覆盖的入口写明状态码；统一策略列入 Open Questions |
+| CI 配置存在但远端尚无成功运行 | 仓库已于 2026-12-08 转到新账号，转移前的运行均因账号账单锁定失败，转移后尚无运行，见 [流水线记录](../../../reports/pipeline.md) | tasks 4.7 未勾选；各步骤已在本机逐步跑过 |
+| main 分支保护未启用 | 需仓库所有者在 Settings → Branches 设置必需状态检查 | tasks 4.8 未勾选 |
+| 公网地址不固定、依赖本机运行 | Quick Tunnel 无账号，`cloudflared` 重启后地址变化；关机或断网即不可用；隧道访客在后端看来来源相同，限流计数共用；注册验证码发本机 Mailpit，公网访客只能用演示账号；模型为 mock | 仅作演示用途；固定地址需域名与命名隧道，或改用 Caddy 备选方案（D9）；见 reports/public-deployment.md |
+| 外班 404 与 403 的划分依赖每个视图正确调用成员判定 | 新增接口若漏用 `require_member` 或手写 403，会重新泄露存在性 | `core.test_error_contract` 以端点清单逐条对照存在与不存在的对象；新增接口须加入该清单 |
 | 异步受理的"成功"只代表附件可用 | `process_submission` 不调用模型 | 在 FND-004 场景中明确，避免被误读为已批改 |
-| 单机 PostgreSQL，无副本 | 备份靠 `scripts/rehearse_recovery.py` 演练 | RPO/RTO 未冻结，DLV-002 保持部分完成 |
+| 单机 PostgreSQL，无副本 | 备份靠 `scripts/rehearse_recovery.py` 演练 | 不承诺 RPO/RTO/容量指标（见 proposal 的 Non-goals）；DLV-002 只约束对照压测与恢复演练 |
 
 ## Migration Plan
 
@@ -120,8 +132,6 @@
 
 ## Open Questions
 
-- 公网域名与服务器由谁提供、何时具备（决定 DLV-001 的公网场景何时可验）。
-- 并发容量、RPO/RTO、备份保留周期的目标值（DLV-002）。
-- 谁在 GitHub 启用 main 的必需状态检查（DLV-003）。
-- 后端镜像是否改为多阶段并以非 root 运行，`sandbox-runner` 是否替换 docker.sock 方案（DLV-004）。
-- 非成员访问统一返回 404 还是 403。
+- 谁在 GitHub 启用 main 的必需状态检查，并触发转移后的第一次 CI 运行（DLV-003）。
+- 是否需要固定的公网地址（域名与命名隧道，或 Caddy 方案）；当前 Quick Tunnel 地址会变。
+- `sandbox-runner` 是否替换 docker.sock 方案。

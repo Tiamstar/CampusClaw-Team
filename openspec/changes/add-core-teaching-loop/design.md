@@ -21,7 +21,7 @@
 
 ### D1 班级隔离在服务端数据访问层实现，列表与按 ID 访问都校验
 
-每个视图先用 `access(user, course_id, teacher=False)`（论坛、成绩册、图谱、测验各有同名薄封装，内部调用 `views.member`）确认成员与角色，再按课程过滤查询。按 ID 访问时先取对象，用对象自身的课程 ID 调用 `access`，再比对所有权（例如 `accessible_attempt` 对非教师比较 `attempt.student_id`）。请求体里的 `course_id`、`student_id` 只作为过滤条件，且必须通过同一校验：学情接口对非本人的 `student_id` 返回 403。
+每个视图先用 `access(user, course_id, teacher=False)`（论坛、成绩册、图谱、测验各有同名薄封装，内部调用 `views.member`）确认成员与角色，再按课程过滤查询。按 ID 访问时先取对象，用对象自身的课程 ID 调用 `access`，再比对所有权（例如 `accessible_attempt` 对非教师比较 `attempt.student_id`）。请求体里的 `course_id`、`student_id` 只作为过滤条件，且必须通过同一校验：学情接口对非本人的 `student_id` 返回 403（同课程成员但非本人）。非课程成员一律 404 且响应与不存在的资源相同，规则见 `establish-course-foundation` 的 SEC-005。
 
 备选方案：
 
@@ -88,4 +88,3 @@
 - 论坛草稿是否改为异步任务（现为请求内生成，受模型耗时影响）。
 - 区分度的最小样本数 8 是否需要教师可配置。
 - 成绩册是否需要让教师选择"测验取最高/最新/平均"；现为固定取最高。
-- 交叉验收由谁在何时执行（见 tasks.md 第 5 节）。

@@ -9,6 +9,8 @@
 - 提交状态四种：未提交、已提交、待批改、已批改。教师保存分数后进入已批改，学生只在教师公开后看到分数与评语，可撤回。
 - 评分携带期望修订号，过期返回 409；改分必须填写原因；每次保存与公开、撤回写入修订记录。
 - 文件预览与下载共用同一授权：PDF、PNG/JPEG/WebP、DOCX 正文与表格、2 MB 以内 TXT/MD/CSV 可在页面大窗预览，其他格式提示下载。
+- 创建作业时截止时间必须晚于当前时间（400）；作业列表与详情带服务端计算的 `is_past_due`、`is_closed` 与 `effective_extensions`，附件格式被拒时文案列出支持格式。
+- 教师可 `DELETE /api/assignments/{id}/` 与 `DELETE /api/materials/{id}/`（204）；已有提交的作业、有排队或运行中索引任务的资料、被知识图谱引用的资料返回 409。
 
 ## Non-goals
 
@@ -18,6 +20,8 @@
 - 不调用第三方预览服务。
 - 不支持教师对已被学生补交覆盖的旧版本评分或公开。
 - 不新增批量评分与跨课程批改入口，见 `ux-foundation`。
+- 不提供已有提交的作业的级联删除、作业软删除或回收站；不提供资料的批量删除。
+- 本学期未实现，已移出：无（逐条对照代码后，HW-001 至 HW-005 的 Requirement 与 Scenario 均已实现，其中 4 项缺自动化测试或迁移验证，见 `tasks.md` 的“补测试”任务）。
 
 ## Capabilities
 
@@ -31,7 +35,7 @@
 
 ## Impact
 
-- 代码：`backend/core/assignment_views.py`、`file_views.py`、`file_access.py`、`views.py`（文件校验）；`frontend/src/AssignmentWorkspace.vue`、`FilePreview.vue`、`homework.css`。
-- 接口：`POST /api/assignments/{id}/submit/`、`POST /api/submission-versions/{id}/review/`、`/grade/`、`/publication/`、`GET /api/files/{id}/download/`、`/preview/`。
+- 代码：`backend/core/assignment_views.py`、`content_service.py`（删除作业与资料）、`file_views.py`、`file_access.py`、`views.py`（文件校验与资料删除入口）；`frontend/src/AssignmentWorkspace.vue`、`FilePreview.vue`、`homework.css`。
+- 接口：`POST /api/assignments/{id}/submit/`、`POST /api/submission-versions/{id}/review/`、`/grade/`、`/publication/`、`GET /api/files/{id}/download/`、`/preview/`；`DELETE /api/assignments/{id}/`、`DELETE /api/materials/{id}/`。
 - 数据：迁移 `0008_homework_review` 新增多文件关联、评分修订表与提交标识、内容指纹字段；旧附件数据回填。
 - 风险：新增文字提交会产生没有附件的版本，旧代码无法读取这类版本，回滚见 `design.md`。

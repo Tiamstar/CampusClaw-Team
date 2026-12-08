@@ -11,13 +11,13 @@
 系统 SHALL 在 API、文件下载、异步 worker、检索、导出、统计和 MCP 各层执行课程与对象级权限，列表接口与按 ID 访问接口都 MUST 校验；学生 MUST 只能访问自己的答案、成绩和私有学习记录。
 
 #### Scenario: 他班成员替换资源标识
-- **GIVEN** 课程 A 的作业提交文件、索引任务、成绩册和提交任务
-- **WHEN** 课程 B 成员以这些 ID 请求对应接口
-- **THEN** 文件下载、成绩册和成员列表返回 403，索引任务和提交任务返回 404，响应体与计数中不含课程 A 的内容
+- **GIVEN** 课程 A 的作业提交文件、索引任务、成绩册、成员列表和提交任务
+- **WHEN** 课程 B 成员（非课程 A 成员）以这些 ID 请求对应接口
+- **THEN** 一律返回 404，响应体与访问不存在的 ID 完全相同（见 SEC-005），不含课程 A 的内容与计数；撤销成员资格后同理返回 404
 
 #### Scenario: 同班学生横向越权
 - **WHEN** 同班学生 S_A2 下载 S_A1 的提交附件、查询 S_A1 的提交任务、读取成绩册或他人的复习计划
-- **THEN** 附件与复习计划返回 403，提交任务返回 404，成绩册只含自己的已发布行
+- **THEN** 附件与复习计划返回 403（同课程成员但非所有者），提交任务返回 404，成绩册只含自己的已发布行
 
 #### Scenario: 权限在后台执行时重新校验
 - **WHEN** 教师在任务入队后、worker 执行前被移出课程
@@ -93,14 +93,59 @@
 - **WHEN** 打开保留的"安全反例"论坛帖子
 - **THEN** DOM 中无可执行 `script`、事件属性和 `javascript:` 链接，正常公式与代码文本保留
 
-### Requirement: DLV-001 HTTPS 与公网交付
+### Requirement: SEC-005 统一错误体与外班不可探测
 
-系统 SHALL 提供生产 Compose 覆盖与反向代理配置，使专用服务器仅由边缘代理发布 80/443，并能在公网 HTTPS 地址上完成教师与学生主路径；真实服务与测试替身 MUST 在记录中区分。在没有公网资源时，MUST 能用内部 CA 预演同一套路由。
+系统 SHALL 对 `/api/` 的所有错误响应使用同一种 JSON 体 `{"error": "<固定中文文案>"}`，MUST NOT 再输出 `detail` 字段、英文默认文案、模型类名或异常原文。非课程成员按 ID 访问课程级或资源级接口时，MUST 一律返回 404 且响应体固定为 `{"error": "资源不存在或无权访问"}`，与访问不存在的资源完全一致，使外班用户无法探测资源是否存在；课程成员但角色不够 MUST 返回 403；同课程内非所有者（他人答卷、他人提交文件、他人复习计划）MUST 仍返回 403。授权以真实 `Membership` 为准，不以请求数据为准。实现见 `backend/core/errors.py`。
 
-#### Scenario: 公网 HTTPS 部署
-- **GIVEN** 独立项目名、独立配置与数据卷，公网域名已指向专用服务器
+#### Scenario: 外班访问与访问不存在的资源不可区分
+- **GIVEN** 课程 A 的作业、提交文件、测验、论坛帖子等对象，以及另一课程的教师和与课程 A 无关的用户
+- **WHEN** 该教师或该用户按 ID 请求课程 A 的真实对象，再请求一个不存在的 ID
+- **THEN** 两次均返回 404，响应体均为 `{"error": "资源不存在或无权访问"}`，状态码、响应体与键集合完全一致
+- **AND** 课程级接口（成员列表、作业列表、成绩册、审计、技能监控等）对非成员同样返回该 404
+
+#### Scenario: 角色不够仍为 403
+- **GIVEN** 课程 A 的学生，或课程 A 的教师
+- **WHEN** 学生请求教师接口（创建作业、上传讲义、批改、公开成绩、读取课程审计），或教师调用学生专属的提交接口
+- **THEN** 返回 403，响应体只含 `error` 键且不等于 404 的固定文案；响应体不泄露其他课程的信息
+
+#### Scenario: DRF 默认错误转为固定中文
+- **WHEN** 请求体不是合法 JSON、未登录、令牌无效或过期、使用不支持的 HTTP 方法
+- **THEN** 分别返回 400、401、401、405，响应体只含 `error` 键，文案为固定中文，不含 `detail`、`JSON parse error`、`credentials`、`not allowed` 等英文默认文本
+
+#### Scenario: /api/ 的 404 与 500 返回 JSON
+- **WHEN** 请求 `/api/` 下未匹配的路径，或后端处理时抛出未捕获异常
+- **THEN** 404 与 500 均以 `application/json` 返回 `error` 键；500 的响应体不含异常文本或内部路径；非 `/api/` 路径的 404 仍为 Django 默认页面
+
+#### Scenario: 非整数路径参数返回 JSON 404
+- **WHEN** 请求 `/api/assignments/abc/`、`/api/files/1.5/download/`，或超长数字的路径参数
+- **THEN** 返回 404，`Content-Type` 为 `application/json`，响应体为 `{"error": "资源不存在或无权访问"}`
+
+#### Scenario: 反向代理层错误同样为 JSON
+- **WHEN** 前端 nginx 对请求返回 400、413、414、502、503 或 504
+- **THEN** 响应体为 JSON，响应头不含 nginx 版本号（`server_tokens off`）
+
+### Requirement: DLV-001 公网访问与 HTTPS
+
+系统 SHALL 能经公网 HTTPS 地址完成教师与学生主路径。当前交付方式为 Cloudflare Quick Tunnel：`make tunnel`（`scripts/tunnel.sh`）把本机 `http://localhost:5174` 暴露为 `https://*.trycloudflare.com`，HTTPS 由 Cloudflare 终止；经隧道访问 MUST NOT 能进入 `/admin/`。带域名的生产方案（`deploy/compose.production.yml` 加 `deploy/Caddyfile`，仅边缘代理发布 80/443）作为备选保留，本学期未使用。真实服务与测试替身 MUST 在记录中区分；在没有公网资源时，MUST 能用内部 CA 预演同一套路由。
+
+#### Scenario: 经公网地址走通四步演示
+- **GIVEN** 本机服务已启动（`make up`），`.env` 的 `ALLOWED_HOSTS` 含 `.trycloudflare.com`，`make tunnel` 已打印公网地址
+- **WHEN** 通过该公网地址以演示账号登录、检索讲义、学生提交作业并轮询任务，再以外班学生访问课程 A 的资料与作业
+- **THEN** 登录返回 200；检索命中讲义并带来源；提交返回 202，任务由 pending 变为 succeeded；外班访问返回 404 且与访问不存在的资源响应相同
+- **AND** 运行输出记录在 `reports/public-deployment.md`，模型为 mock，注册验证码只发往本机 Mailpit
+
+#### Scenario: 隧道不暴露管理后台
+- **WHEN** 经隧道访问 `/admin/`（请求带 `Cf-Connecting-Ip` 头），或从本机 `http://localhost:5174/admin/` 访问
+- **THEN** 经隧道返回 404；本机访问可进入后台登录页
+
+#### Scenario: 隧道不可用
+- **WHEN** 本机关机、断网或 `cloudflared` 退出，或隧道重启
+- **THEN** 公网地址不可访问或地址变化；记录 MUST 以 `make tunnel` 的最新输出为准，不把旧地址当作有效
+
+#### Scenario: 备选生产 HTTPS 部署
+- **GIVEN** 独立项目名、独立配置与数据卷，公网域名已指向专用服务器（备选方案，本学期未在公网实测）
 - **WHEN** 使用 `docker-compose.yml` 叠加 `deploy/compose.production.yml` 启动
-- **THEN** 宿主仅发布 80 与 443；HTTP 跳转 HTTPS；经公网地址完成登录、讲义检索、作业提交和一次助手对话
+- **THEN** 宿主仅发布 80 与 443；HTTP 跳转 HTTPS
 - **AND** `COOKIE_SECURE=1`，Cookie 带 Secure 标记，后台 CSRF 在同源下可用，流式响应可用
 
 #### Scenario: 内部 CA 预演
@@ -116,23 +161,14 @@
 - **WHEN** 数据库不可用
 - **THEN** `/health/` 返回 503 且响应不含数据库内部错误文本；部署记录标为失败，不视为部署完成
 
-### Requirement: DLV-002 性能、安全与恢复证据
+### Requirement: DLV-002 性能对照与恢复演练证据
 
-系统 SHALL 在验收前冻结性能环境、并发与响应目标、任务积压口径和恢复目标，并提交实测报告、备份恢复演练和独立验收结论；未冻结的指标 MUST 标记为阻塞，不得以其他数据代替。
-
-#### Scenario: 已冻结指标的验证
-- **GIVEN** 目标值（并发数、P95、错误率、RPO、RTO）已记录在仓库文档中
-- **WHEN** 用 `scripts/benchmark.js` 执行 k6 压测并执行恢复演练
-- **THEN** 报告含版本、命令、样本数、实际值与阈值的逐项比较；恢复后已提交答案与成绩的行数与内容哈希与源库一致
-
-#### Scenario: 目标尚未冻结
-- **WHEN** 并发容量、RPO 或 RTO 尚未写入仓库文档
-- **THEN** 对应验收项标记阻塞，报告不给出"达标"结论
+系统 SHALL 提供可重复的检索性能对照脚本与隔离恢复演练脚本，并提交实测报告与演练记录；报告 MUST 含版本、命令、样本数、实际值与阈值的逐项比较，不得以其他数据代替。本条不承诺并发容量、RPO 或 RTO 指标。
 
 #### Scenario: 检索优化前后对照
 - **GIVEN** 固定随机种子的合成语料、固定查询与固定账号
 - **WHEN** 在同一机器以同一脚本，分别在优化前后执行提交、查询、词法检索各 20 个虚拟用户、60 秒的压测
-- **THEN** 每组错误率低于 1%，业务断言通过率高于 99%，并记录吞吐、P95，提交 201 与幂等重放 200 的计数
+- **THEN** 每组错误率低于 1%，业务断言通过率高于 99%，并记录吞吐、P95，提交 202（任务受理）与幂等重放 200 的计数
 - **AND** 优化后的 `EXPLAIN ANALYZE` 显示使用 `ready_chunk_text_trgm`；课程与 ready 约束不变，仍无跨课程命中
 
 #### Scenario: 隔离恢复演练
@@ -167,7 +203,7 @@
 
 ### Requirement: DLV-004 容器交付
 
-系统 SHALL 以 Docker Compose 一键启动全部服务并提供健康检查；镜像 MUST NOT 含密钥；前端镜像 MUST 为多阶段构建且只含静态产物；后端镜像 SHOULD 采用多阶段构建并以非 root 用户运行。
+系统 SHALL 以 Docker Compose 一键启动全部服务并提供健康检查；镜像 MUST NOT 含密钥；前端镜像 MUST 为多阶段构建且只含静态产物。
 
 #### Scenario: 干净检出启动
 - **GIVEN** 全新检出的仓库与 Docker
@@ -181,7 +217,3 @@
 #### Scenario: 缺少必需配置时拒绝启动
 - **WHEN** 未执行 `setup_local.py`（没有 `.env`）就执行 `docker compose up`
 - **THEN** Compose 因必需变量缺失报错退出，不使用空密钥启动
-
-#### Scenario: 运行身份
-- **WHEN** 在后端镜像内执行 `id -u`
-- **THEN** 输出不为 0

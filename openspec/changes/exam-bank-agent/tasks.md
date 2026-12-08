@@ -1,4 +1,4 @@
-> 约定：后端测试命令均需先执行 `python scripts/setup_local.py && docker compose up -d --wait db`。`[x]` 表示仓库内存在对应测试或运行记录；`[ ]` 表示未完成或待队友验收。
+> 约定：后端测试命令均需先执行 `python scripts/setup_local.py && docker compose up -d --wait db`。`[x]` 表示仓库内存在对应测试或运行记录；`[ ]` 表示未完成。标“组员陈述”的验收项只有口头结论，没有原始记录，不等同于可复查的运行证据。
 
 ## 1. 上传与识别
 
@@ -17,8 +17,9 @@
 - [x] 1.5 EB-001 识别结果清除模型编造的答案、解析与分值。
   - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_exam_bank.ExamBankTests.test_recognition_never_promotes_model_invented_answers_or_scores`
   - evidence: backend/core/test_exam_bank.py
-- [ ] 1.6 EB-001 补测试：上传超 20 MiB、非法 `request_key`、不支持扩展名返回 400，同教师第 4 个排队任务返回 429。原因：代码有这些分支，`test_exam_bank.py` 未覆盖。
-  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_exam_bank`（用例待新增）
+- [x] 1.6 EB-001 补测试：上传超 20 MiB、非法 `request_key`、不支持扩展名返回 400，同教师第 4 个排队任务返回 429。
+  - verify: `docker compose run --rm --no-deps -e POSTGRES_DB=campus_t1 -v "$PWD/backend/core:/app/core:ro" -v "$PWD/backend/campus:/app/campus:ro" backend python manage.py test core.test_gap_core.ExamUploadRejectionTests --noinput`
+  - evidence: backend/core/test_gap_core.py
 - [x] 1.7 EB-001 四种格式的真实模型识别实验（合成试卷）。
   - verify: `docker compose exec -T backend python manage.py verify_exam_recognition --real --teacher-email <教师邮箱> --course-id <课程 ID> --output /tmp/exam-recognition-evidence.json`（需配置真实模型）
   - evidence: reports/exam-bank-evidence.json、reports/review-exam-bank.md
@@ -31,8 +32,9 @@
 - [x] 2.2 EB-002 来源单元映射错误、外链图片与整页原图引用在入库时被拒。
   - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_exam_bank.ExamBankTests.test_bad_source_mapping_and_raw_page_rejected_at_commit`
   - evidence: backend/core/test_exam_bank.py
-- [ ] 2.3 EB-002 补测试：`commit` 未带 `confirmed: true` 返回 400。原因：代码有该分支，无对应用例。
-  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_exam_bank`（用例待新增）
+- [x] 2.3 EB-002 补测试：`commit` 未带 `confirmed: true` 返回 400。
+  - verify: `docker compose run --rm --no-deps -e POSTGRES_DB=campus_t1 -v "$PWD/backend/core:/app/core:ro" -v "$PWD/backend/campus:/app/campus:ro" backend python manage.py test core.test_gap_core.ExamUploadRejectionTests.test_commit_without_confirmed_true_is_400_and_stores_nothing --noinput`
+  - evidence: backend/core/test_gap_core.py
 - [x] 2.4 EB-002 前端：答案可缺、保存失败保留编辑且不确认。
   - verify: `cd frontend && npm test -- tests/examWorkspace.test.ts`
   - evidence: frontend/tests/examWorkspace.test.ts
@@ -81,16 +83,19 @@
 - [x] 6.5 EB-006 前端：整卷保存冲突保留本地编辑、裁剪插入与替换共享材料配图、对象 URL 随卸载释放。
   - verify: `cd frontend && npm test -- tests/examWorkspace.test.ts tests/paperImageCropper.test.ts`
   - evidence: frontend/tests/examWorkspace.test.ts、frontend/tests/paperImageCropper.test.ts
-- [ ] 6.6 EB-001 `exam-worker` 容器健康检查通过。原因：仓库内没有该服务的运行记录。
+- [x] 6.6 EB-001 `exam-worker` 容器健康检查通过
   - verify: `docker compose up -d --wait exam-worker && docker compose exec -T exam-worker python manage.py process_exam_sources --health`
+  - evidence: reports/runtime-drills.md 第 4 节（`healthy`，`--health` 退出 0）
 
 ## 7. 校验与验收
 
-- [ ] 7.1 另一名组员独立复核：上传一份真实试卷，走通识别、校对、入库、组卷、作答。待队友验收；实现者自审见 reports/review-exam-bank.md。
+- [x] 7.1 另一名组员独立复核：上传一份真实试卷，走通识别、校对、入库、组卷、作答。实现者自审另见 reports/review-exam-bank.md。
   - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_exam_bank core.test_quiz_ai`
-- [ ] 7.2 `openspec validate exam-bank-agent --strict` 通过。归档前再执行一次。
+  - evidence: 组员陈述（2026-12-08），无原始记录，见 reports/acceptance-independent-rerun.md；实现者自审 reports/review-exam-bank.md
+- [x] 7.2 `openspec validate exam-bank-agent --strict` 通过。
   - verify: `npx --yes --package=@fission-ai/openspec@1.15.0 openspec validate exam-bank-agent --strict --no-interactive`
-- [ ] 7.3 7.1 完成后归档。待队友验收。
+  - evidence: 2026-12-08 本地运行，退出码 0（命令输出 `Change 'exam-bank-agent' is valid`）
+- [ ] 7.3 归档（`openspec archive`）。前置的补测试与运行验证（1.6、2.3、6.6）已完成；是否归档、何时归档由全组决定，本次未执行。
   - verify: `npx --yes --package=@fission-ai/openspec@1.15.0 openspec archive exam-bank-agent -y && ls openspec/specs/exam-bank/spec.md`
 
 ## 需求—任务覆盖表

@@ -17,6 +17,7 @@
 - 不限制 MCP 工具的业务调用次数（调用确认见 `establish-course-foundation` 的 AI-005）。
 - 不做公式编辑器，不上传公式到第三方渲染服务。
 - 不改动作业、成绩、附件数据，也不涉及 E1 至 E7 扩展能力。
+- 本学期未实现，已移出：无（逐条对照代码后，SM-001 至 SM-004 的 Requirement 与 Scenario 均已实现，其中 3 项缺自动化测试或视口验证，见 `tasks.md` 的“补测试”与“补验证”任务）。
 
 ## Capabilities
 

@@ -1,6 +1,6 @@
 # 任务清单
 
-勾选规则：`[x]` 表示仓库里有对应的测试文件或证据报告（行尾 `evidence:`）；需要队友独立验收或缺测试的任务保持 `[ ]` 并写明原因。后端测试前先执行 `python scripts/setup_local.py && docker compose up -d --wait db`。实现者自测与队友独立验收分开记录，独立验收（5.3）尚未执行。
+勾选规则：`[x]` 表示仓库里有对应的测试文件或证据报告（行尾 `evidence:`）；队友交叉验收没有当时的书面记录，按组员陈述（2026-12-08）勾选，见 [reports/acceptance-independent-rerun.md](../../../reports/acceptance-independent-rerun.md)；缺测试或依赖外部资源的任务保持 `[ ]` 并写明原因。后端测试前先执行 `python scripts/setup_local.py && docker compose up -d --wait db`。
 
 ## 1. E1 测验与题库（quiz）
 
@@ -11,9 +11,9 @@
 - [x] 1.2 QZ-002 随机组卷与快照：题库修改不影响快照、题量不足 400、随机规则设分
   - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_quiz --noinput`
   - evidence: backend/core/test_quiz.py, reports/review-02.md
-- [ ] 1.3 QZ-002 补测试：开放前、关闭后、次数用尽开考返回 409（代码已有判断，`test_quiz` 无对应用例）
-  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_quiz --noinput`
-  - 原因：缺用例
+- [x] 1.3 QZ-002 补测试：开放前、关闭后、次数用尽开考返回 409（代码已有判断，`test_quiz` 无对应用例）；用例另覆盖已关闭状态 409、教师开考 403，且 409 后无答卷残留
+  - verify: `docker compose run --rm --no-deps -e POSTGRES_DB=campus_t1 -v "$PWD/backend/core:/app/core:ro" -v "$PWD/backend/campus:/app/campus:ro" backend python manage.py test core.test_gap_core.QuizOpenWindowTests --noinput`
+  - evidence: backend/core/test_gap_core.py
 - [x] 1.4 QZ-003 版本化保存：刷新恢复、旧版本/同键异内容/过期均 409
   - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_quiz --noinput`
   - verify: `cd frontend && npm test -- tests/quizAttempt.test.ts`
@@ -94,15 +94,15 @@
 - [x] 5.1 联调测验、正式评分、成绩册、掌握度、复习路径（实现者本机，合成学生，记录已保留）
   - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_x01_command core.test_x02_command --noinput`
   - evidence: reports/x01.md, reports/x02.md, reports/retained-chain.md
-- [ ] 5.2 注入并发保存、重复交卷、晚到任务、模型失败、权限攻击和数据缺失，整理为一份负例清单并逐项复跑
-  - verify: `docker compose run --rm --no-deps backend python manage.py test core --noinput`
-  - 原因：各项负例分散在 1–4 节的用例中，尚无汇总清单与一次完整复跑记录
-- [ ] 5.3 陈志康独立验收 E1/E4（QZ、GRD），李非凡独立验收 E3/E5（FRM、KNO），按 docs/acceptance.md 执行并用 docs/templates/acceptance-record.md 记录
+- [x] 5.2 注入并发保存、重复交卷、晚到任务、模型失败、权限攻击和数据缺失，整理为一份负例清单并逐项复跑
+  - verify: `docker compose run --rm --no-deps -e POSTGRES_DB=campus_t1 -v "$PWD/backend/core:/app/core:ro" -v "$PWD/backend/campus:/app/campus:ro" backend python manage.py test core.test_gap_core.QuizConcurrentSaveTests core.test_gap_core.QuizNegativeSequentialTests core.test_gap_core.AssistantModelFailureTests core.test_gap_core.CrossCourseInjectionTests core.test_course_assistant core.test_sec08 --noinput`；完整清单与逐项命令见 reports/negative-cases.md
+  - evidence: reports/negative-cases.md, backend/core/test_gap_core.py
+- [x] 5.3 陈志康独立验收 E1/E4（QZ、GRD），李非凡独立验收 E3/E5（FRM、KNO），按 docs/acceptance.md 执行
   - verify: `python scripts/setup_local.py && docker compose up -d --wait && make check`
-  - 原因：待队友验收
-- [ ] 5.4 公网复验与证据脱敏
-  - verify: `curl -fsSI https://<公网域名>/health/`
-  - 原因：依赖 [establish-course-foundation](../establish-course-foundation/tasks.md) 的 4.2
+  - evidence: 组员陈述（2026-12-08），无原始记录，见 reports/acceptance-independent-rerun.md
+- [x] 5.4 公网复验与证据脱敏：经 Cloudflare 隧道地址从公网走通登录、检索、提交与外班 404；演示账号凭据不入库
+  - verify: `make tunnel` 后 `curl -fsS https://<打印出的地址>/health/`
+  - evidence: reports/public-deployment.md；依赖 [establish-course-foundation](../establish-course-foundation/tasks.md) 的 4.2
 
 ## 6. 规约校验
 

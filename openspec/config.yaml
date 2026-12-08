@@ -5,9 +5,9 @@ context: |
   基座来自个人项目 v0.1.0 的固定提交 5fb4aa7，来源与取舍见 docs/history/baseline-v0.1.0.md。
   用户角色：教师（管理班级内的讲义、助手、题库、作业、成绩与审计）和学生（本班检索、提问、作答、看成绩与错题）。
   扩展能力编号：E1 测验与题库、E2 课堂互动、E3 论坛、E4 成绩册与学情、E5 知识图谱与复习、E6 完整预览与笔记、E7 统一通知与日程。
-  E1、E3、E4、E5 已实现；E2、E6、E7 本学期不交付（add-classroom-experience 保持活动状态且任务全部未勾选，E7 中只有成绩通知由 ux-foundation 的 UX-025 提供）。
+  E1、E3、E4、E5 已实现；E2、E6、E7 本学期未实现，没有对应 change（E7 中只有成绩通知，由 ux-foundation 的 UX-025 提供）。
   变更清单见 openspec/changes/，已验收并归档的规约合并进 openspec/specs/，归档规则见 openspec/specs/README.md。
-  成员：陈志康、李非凡，两人兼任规约撰写者、开发者与验收者；作者不得验收自己的实现，验收由另一名成员按 docs/acceptance.md 执行。
+  成员：陈志康、李非凡，两人兼任规约撰写者、开发者与验收者；作者不得验收自己的实现，验收由另一名成员按 docs/acceptance.md 执行。各重大功能组员做过交叉验证，但当时没有书面记录，现有结论只是组员陈述，见 reports/acceptance-independent-rerun.md。
   Harness（让 AI 与新成员按团队习惯工作的规则文件，随 PR 评审）：根 AGENTS.md、backend/AGENTS.md、frontend/AGENTS.md、CONTRIBUTING.md、.github/PULL_REQUEST_TEMPLATE.md 与本文件；仓库没有 .cursor/rules。
   约束：AI 只生成建议和草稿，成绩、权限与发布由确定性代码和授权用户控制；班级隔离在服务端数据访问层实现，列表与按 ID 访问都校验课程成员资格；模型密钥只在服务端。
   检查命令：make check、make check-security、npx --yes --package=@fission-ai/openspec@1.15.0 openspec validate --all --strict --no-interactive。
@@ -27,4 +27,5 @@ rules:
     - "班级隔离写明在服务端校验，列表与按 ID 访问都校验；涉及上传或异步时写清事务边界与幂等键；写之前对照代码核实。"
   tasks:
     - "分节清单，每条带 Requirement ID 和 verify: 行（可实际执行的命令）；每条 Requirement 至少被一条任务覆盖，文末附需求—任务覆盖表；最后一节为 openspec validate --strict。"
-    - "只有 verify 跑过且 evidence: 能指到测试文件或报告时才写 [x]；缺测试写“补测试”任务并保持 [ ]；需要队友验收的任务保持 [ ] 并写“待队友验收”。"
+    - "只有 verify 跑过且 evidence: 能指到测试文件或报告时才写 [x]；功能已实现但缺测试写“补测试”任务并保持 [ ]；独立验收只有口头结论时可写 [x]，但 evidence 必须写明“组员陈述，无原始记录”，不得编造日期、人名或命令输出。"
+    - "对照代码核对每条 Requirement 与 Scenario：代码里没有实现的直接删除，并在 proposal 的 Non-goals 末尾写“本学期未实现，已移出：…”，不保留未来计划式的规约。"

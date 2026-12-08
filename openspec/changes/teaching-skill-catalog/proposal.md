@@ -19,6 +19,7 @@
 - 不在测试中调用真实模型或邮件服务。
 - 不包含权限、评分与复习日程等业务能力，这些由 `establish-course-foundation` 与 `add-core-teaching-loop` 承担。
 - 一次性环境操作（复制模型与 SMTP 本地配置、为失败资料重建索引）不属于本 change 的规约，记录见 `reports/teaching-update.md`。
+- 本学期未实现，已移出：无（逐条对照代码后，EDU-001 至 EDU-003 的 Requirement 与 Scenario 均已实现，其中 4 个 Scenario 缺自动化测试，见 `tasks.md` 的“补测试”任务）。
 
 ## Capabilities
 

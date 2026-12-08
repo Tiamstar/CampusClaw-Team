@@ -19,6 +19,7 @@
 - 不让助手通过聊天自动入库或发布。
 - 客观题自动评分、教师复核与发布规则不在本 change，见 `add-core-teaching-loop` 的 QZ-005。
 - 按题对比批改、批量评阅等界面行为见 `ux-foundation`。
+- 本学期未实现，已移出：无（逐条对照代码后，EB-001 至 EB-006 的 Requirement 与 Scenario 均已实现，其中 3 项缺自动化测试或运行记录，见 `tasks.md` 的“补测试”任务与 6.6）。
 
 ## Capabilities
 

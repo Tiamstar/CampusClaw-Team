@@ -60,7 +60,7 @@
 #### Scenario: 非成员读取成员列表
 - **GIVEN** 不属于该课程的已登录用户
 - **WHEN** `GET /api/courses/{id}/members/`
-- **THEN** 返回 403，不含任何成员信息
+- **THEN** 返回 404，响应体固定为 `{"error": "资源不存在或无权访问"}`，不含任何成员信息，与不存在的课程相同
 
 ### Requirement: SM-003 有界 MCP 响应
 

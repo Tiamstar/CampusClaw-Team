@@ -4,7 +4,7 @@
 
 ## Goals / Non-Goals
 
-- 目标：BASE-001 至 BASE-003 三条 Requirement 全部可由测试或脚本判定。
+- 目标：BASE-001 至 BASE-004 四条 Requirement 全部可由测试或脚本判定。
 - 非目标：见 `proposal.md` 的 Non-goals。
 
 ## Decisions
@@ -17,10 +17,12 @@
 6. **合成夹具必须显式选择。** `seed_acceptance --allow-synthetic-fixtures` 且环境变量提供强密码才执行；库内已有账号但无导入回执时拒绝；用数据库锁保证并发只导入一套；重复执行返回原清单，不重置密码或人工修改。备选：迁移时自动灌入演示数据。放弃原因：会污染真实教学库。
 7. **事务边界。** 夹具导入在一个数据库事务内，失败时数据库与导入回执一起回滚；媒体文件写入不在事务内，失败后可能残留合成文件，这是已知限制而不是原子文件写入。
 8. **依赖与配置。** 后端、MCP、沙箱各自使用 `requirements.lock`，前端使用 `npm ci`；`scripts/setup_local.py` 用 `secrets` 生成本地凭据写入 `.env`（权限 600），已有 `.env` 不覆盖。
+9. **演示模式用哈希向量，不冒充语义检索。** `MODEL_PROVIDER` 为 `mock`（或空）且嵌入服务三项配置缺失时，`embed_texts` 返回由词与字二元组特征哈希得到的 2048 维归一化向量，模型名为 `MOCK_EMBEDDING_MODEL`；配置了真实提供方却缺嵌入服务时仍抛“未配置嵌入模型服务”。混合检索在向量检索失败时只返回关键字结果，纯向量模式照常报错（接口层 503）。关键字检索对短中文查询退到子串匹配，`%` 与 `_` 转义为字面量。检索参数含 NUL 字符在 `agent_runtime.search` 入口抛 `ValueError`，接口转为 400（PostgreSQL 不接受 NUL）。备选：mock 模式下直接跳过建索引。放弃原因：空环境无法演示“上传讲义后带来源检索”主路径；备选：mock 模式返回随机向量。放弃原因：结果不可复现，测试不可判定。
 
 ## Risks / Trade-offs
 
-- 本地门禁依赖 Docker 与 Gitleaks，CI 配置存在但远端未成功运行，门禁是否生效缺少云端证据。
+- 本地门禁依赖 Docker 与 Gitleaks，CI 配置存在，仓库于 2026-12-08 转到新账号后尚无运行，门禁是否生效缺少云端证据。
+- 哈希向量只反映字面重叠，不代表语义相似；演示环境的检索质量不能作为真实效果的证据。
 - 合成夹具的文件存储非事务，失败后需人工清理 `uploads` 卷。
 - `/health/` 同时给容器健康检查和前端代理使用，数据库故障会让前端容器也变为 unhealthy。
 
@@ -32,5 +34,5 @@
 
 ## Open Questions
 
-- 另一位成员冷启动复现的结果如何登记（预期写入 `reports/` 并更新 `tasks.md` 1.4）。
-- main 分支保护何时由仓库管理员启用，见 `tasks.md` 4.3 与 `establish-course-foundation` 的 DLV-003。
+- 另一位成员冷启动复现只有组员陈述，原始输出缺失（见 `tasks.md` 1.6 与 `reports/acceptance-independent-rerun.md`）；是否补录由全组决定。
+- main 分支保护何时由仓库所有者启用，见 `tasks.md` 5.3 与 `establish-course-foundation` 的 DLV-003。
