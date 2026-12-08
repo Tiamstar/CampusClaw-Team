@@ -203,6 +203,8 @@ def serialize_chunk(chunk, mode):
 async def search(course_id, query, mode="hybrid", limit=10):
     if not query.strip():
         raise ValueError("检索内容不能为空")
+    if "\x00" in query:
+        raise ValueError("检索内容含有不支持的字符")
     if mode not in {"keyword", "vector", "hybrid"}:
         raise ValueError("不支持的检索模式")
     if mode == "keyword":

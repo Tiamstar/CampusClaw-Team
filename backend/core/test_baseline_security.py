@@ -44,6 +44,15 @@ class RequestBoundaryTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()['hits'], [])
 
+    def test_search_rejects_nul_character_instead_of_server_error(self):
+        # PostgreSQL 不接受 NUL；曾导致任何成员都能触发 500（2026-12-08 模拟使用者走查发现）。
+        for mode in ('keyword', 'hybrid'):
+            with self.subTest(mode=mode):
+                response = self.client.get(f'/api/courses/{self.course.id}/knowledge/search/',
+                                           {'q': 'ab\x00c', 'mode': mode})
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json()['error'], '检索内容含有不支持的字符')
+
     def test_admin_login_requires_csrf(self):
         client = APIClient(enforce_csrf_checks=True)
         response = client.post('/admin/login/', {'username': 'admin', 'password': 'invalid'})

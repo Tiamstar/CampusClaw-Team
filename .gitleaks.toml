@@ -3,6 +3,9 @@ title = "CampusClaw secret scan"
 useDefault = true
 
 # Reviewed public upstream examples only. Other content in these files is scanned.
+# backend/core/vendor_skills/ no longer exists in the working tree (main), but history reachable
+# from tag v0.1.0-baseline (commit 87c597a) still contains these files and `gitleaks git`
+# scans all refs, so this allowlist stays. It needs both the path and the literal to match.
 [[allowlists]]
 description = "Vendor documentation placeholders and Figma design identifiers"
 condition = "AND"
