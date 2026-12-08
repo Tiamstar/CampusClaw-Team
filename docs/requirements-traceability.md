@@ -1,44 +1,197 @@
 # 需求追踪矩阵
 
-下表保留选题来源、规约编号、验收场景和计划分工。当前已实现功能与限制见 [项目入口](../README.md)，课程评分证据见 [项目报告](../report.md)。具体操作见 [验收计划](acceptance-plan.md)，组员独立验收按 [团队验收包](team-acceptance-packet.md) 记录。
+本表写给评审人和新组员：从任一 Requirement ID 找到它所属的 OpenSpec change 与 capability、实现位置（模块与路由）、测试模块、证据报告和当前状态。Requirement 的原文与场景在各 change 的 `specs/<capability>/spec.md`，任务与勾选在同目录上级的 `tasks.md`。
 
-## 来源到规约
+## 状态含义
 
-| 来源与边界 | 能力规约 | Requirement ID | 验收编号 | 实现主责 / 验收 |
-| --- | --- | --- | --- | --- |
-| 课程：登录、班级隔离、讲义、助手、作业与错题三主路径；复用但必验 | [course-core](../openspec/changes/establish-course-foundation/specs/course-core/spec.md) | FND-001–004 | AC-F01–F04 | 共同指定主责 / 另一位 |
-| 课程：大语言模型、知识库与 RAG、智能体、技能、MCP 五项能力 | [ai-platform](../openspec/changes/establish-course-foundation/specs/ai-platform/spec.md) | AI-001–005 | AC-A01–A05 | 共同指定主责 / 另一位 |
-| 课程：权限、服务端密钥、安全和审计 | [delivery-security](../openspec/changes/establish-course-foundation/specs/delivery-security/spec.md) | SEC-001–003 | AC-S01–S03 | 共同指定主责 / 另一位 |
-| 课程：公网应用、测试、性能与交付证据 | [delivery-security](../openspec/changes/establish-course-foundation/specs/delivery-security/spec.md) | DLV-001–002 | AC-D01–D02 | 共同指定主责 / 另一位 |
-| 初步设计 E1：测验与题库，P0 | [quiz](../openspec/changes/add-core-teaching-loop/specs/quiz/spec.md) | QZ-001–007 | AC-Q01–Q07 | 李非凡 / 陈志康 |
-| 初步设计 E3：论坛与答疑，P0 | [forum](../openspec/changes/add-core-teaching-loop/specs/forum/spec.md) | FRM-001–004 | AC-FR01–FR04 | 陈志康 / 李非凡 |
-| 初步设计 E4：成绩册与学情，P0 | [gradebook](../openspec/changes/add-core-teaching-loop/specs/gradebook/spec.md) | GRD-001–005 | AC-G01–G05 | 李非凡 / 陈志康 |
-| 初步设计 E5：知识图谱与路径，P0 | [knowledge](../openspec/changes/add-core-teaching-loop/specs/knowledge/spec.md) | KNO-001–004 | AC-K01–K04 | 陈志康 / 李非凡 |
-| 初步设计 E2：课堂互动，P1 | [classroom-interaction](../openspec/changes/add-classroom-experience/specs/classroom-interaction/spec.md) | INT-001–003 | AC-I01–I03 | 李非凡 / 陈志康 |
-| 初步设计 E6：预览与笔记，P1 | [preview-notes](../openspec/changes/add-classroom-experience/specs/preview-notes/spec.md) | PRE-001–003 | AC-P01–P03 | 陈志康 / 李非凡 |
-| 初步设计 E7：通知与日程，P1 | [notifications-calendar](../openspec/changes/add-classroom-experience/specs/notifications-calendar/spec.md) | NTF-001–003 | AC-N01–N03 | 陈志康 / 李非凡 |
+| 状态 | 判定 |
+| --- | --- |
+| 已实现 | 需求的各场景在代码中都有实现，主要场景（含权限与失败路径）有自动化测试；个别分支缺用例的，在状态格或 `tasks.md` 的"补测试"任务中跟踪 |
+| 部分 | 至少一个场景在代码中不存在，或缺少能判定它的运行证据（例如公网部署、远端 CI、冻结的容量目标、整机演练），原因写在状态格中 |
+| 未做 | 代码中没有对应实现 |
 
-## 五项 AI 能力的真实业务落点
+状态只描述实现与自测，不含队友独立验收；验收记录见 [验收方案](acceptance.md)。证据报告的路径以 [reports/README.md](../reports/README.md) 为准。
 
-| 课程能力 | 底座与新增场景 | 必须检查的结果 |
-| --- | --- | --- |
-| 大语言模型 | 引导、评分建议、答疑草稿、诊断和抽取 | 服务端调用及失败反馈，不把模型意见直接当成绩 |
-| 智能体 | 多步诊断和复习路径 | 读取授权数据、可取消、步骤可追踪、失败保留草稿 |
-| 知识库 / RAG | 讲义检索、课程问答、知识点抽取 | 真引用、课程过滤、未命中说明、提示注入负例 |
-| 技能 | 原有解题引导/作业批改/错题讲解；新增答疑草稿/学情诊断/知识点抽取 | 六项分别有可调用结果、版本和启停负例 |
-| MCP | 底座工具；新增成绩/测验统计/掌握度只读工具 | 不是普通聊天接口改名，须有协议工具调用、参数约束、权限和审计证据；写入需确认 |
+共 94 条 Requirement：已实现 79，部分 6，未做 9。
 
-## 依赖顺序
+## 矩阵
 
-1. 底座来源、真实权限与共享数据契约先确认。
-2. E5 的稳定知识点 ID 与 E1 的评分版本先联调，再做 E4 汇总和诊断；知识抽取 AI 可与人工知识点维护并行。
-3. E3 复用资料引用契约，与 E1 可分线实施。
-4. P0 的提醒用站内待办，不依赖 P1；E6 / E7 不能成为 P0 隐藏前置。
-5. 公网部署、全链路隔离与真实 AI / MCP 验证贯穿，不留到答辩时补证据。
+### establish-course-foundation：课程底座与 AI 平台、安全交付
 
-## 范围与状态维护
+| Requirement | capability | 实现位置 | 测试模块 | 证据报告 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| [FND-001](../openspec/changes/establish-course-foundation/specs/course-core/spec.md) 身份与课程成员授权 | `course-core` | `views.member`、`file_access.py`、`audit.py`；`/api/auth/*`、`/api/me/`、`/api/courses/<id>/*` | `core.tests`、`core.test_baseline_security`、`core.test_platform` | `reports/risk-authz.md` | 已实现 |
+| [FND-002](../openspec/changes/establish-course-foundation/specs/course-core/spec.md) 讲义入库与带来源检索 | `course-core` | `index_service.py`、`index_views.py`、`views.materials`；`/api/courses/<id>/materials/`、`/api/courses/<id>/knowledge/search/`、`/api/index-tasks/<id>/`；index-worker | `core.test_index_tasks`、`core.test_keyword_index`；`frontend/tests/materialIndex.test.ts` | `reports/risk-transaction.md` | 已实现 |
+| [FND-003](../openspec/changes/establish-course-foundation/specs/course-core/spec.md) 助手配置与可追溯对话 | `course-core` | `platform_views.assistant_config`、`agent_views`；`/api/courses/<id>/assistant/`、`/api/agent/threads/*` | `core.test_course_assistant`、`core.test_platform` | — | 已实现 |
+| [FND-004](../openspec/changes/establish-course-foundation/specs/course-core/spec.md) 作业批改与错题闭环 | `course-core` | `assignment_views.py`、`coursework_views.py`、`coursework_service.py`；`/api/assignments/*`、`/api/submission-versions/<id>/(grade|publication|ai-tasks)/`、`/api/courses/<id>/wrong-answers/`；coursework-worker | `core.test_coursework`、`core.test_homework`；`frontend/tests/coursework.test.ts`、`homework.test.ts` | `reports/review-wrong-answer-state.md` | 已实现 |
+| [FND-005](../openspec/changes/establish-course-foundation/specs/course-core/spec.md) 作业提交的异步受理与三判据 | `course-core` | `submission_processing.py`；`POST /api/assignments/<id>/submit/`、`GET /api/submission-tasks/<id>/`；coursework-worker | `core.test_homework` | `reports/review-04.md` | 部分：缺并发认领用例、停消费者整机演练、P95 对比压测（tasks 1.6–1.8） |
+| [AI-001](../openspec/changes/establish-course-foundation/specs/ai-platform/spec.md) 统一模型调用与失败反馈 | `ai-platform` | `agent_runtime.model_stream`、模型配置（`MODEL_*` 环境变量） | `core.test_model_protocols` | `reports/review-model-configuration.md` | 已实现（缺"响应不含密钥"的断言，见 tasks 2.2） |
+| [AI-002](../openspec/changes/establish-course-foundation/specs/ai-platform/spec.md) RAG 来源与未命中处理 | `ai-platform` | `agent_runtime.py`、`index_service.py`；`/api/courses/<id>/knowledge/search/`、`/api/agent/threads/<id>/messages/stream/` | `core.tests`、`core.test_platform`、`core.test_keyword_index` | `reports/sec08-experiment.md` | 已实现（越权指令只有真实模型实验记录，缺确定性回归，见 tasks 2.4） |
+| [AI-003](../openspec/changes/establish-course-foundation/specs/ai-platform/spec.md) 可取消智能体任务 | `ai-platform` | `agent_runtime.py`、`coursework_service.py`、`diagnostic_service.py`；`/api/agent/runs/<id>/cancel/`、`/api/coursework-tasks/<id>/` | `core.test_coursework`、`core.test_diagnostic`、`core.test_teaching_monitor` | — | 已实现 |
+| [AI-004](../openspec/changes/establish-course-foundation/specs/ai-platform/spec.md) 可配置技能 | `ai-platform` | `skill_catalog.py`、`skill_runtime.py`、`teaching_skills/catalog.json`；`/api/agent/catalog/`、`/api/courses/<id>/assistant/` | `core.test_platform`、`core.test_course_assistant`、`core.test_coursework` | `reports/teaching-evaluation.json`、`reports/teaching-update.md` | 已实现 |
+| [AI-005](../openspec/changes/establish-course-foundation/specs/ai-platform/spec.md) MCP 工具授权与写入确认 | `ai-platform` | `tool_confirmation.py`、`confirmation_views.py`、`mcp_client.py`；`/api/agent/threads/<id>/confirmations/*` | `core.test_tool_confirmation`、`core.test_sec08`；`frontend/tests/toolConfirmations.test.ts` | `reports/review-mcp-confirmation.md`、`reports/confirmation-evidence.json` | 已实现 |
+| [AI-006](../openspec/changes/establish-course-foundation/specs/ai-platform/spec.md) 真实用量与教学技能运行监控 | `ai-platform` | `skill_monitor.py`、`latency_metrics.py`、`request_metrics.py`、`model_telemetry.py`、`telemetry_views.py`；`/api/courses/<id>/skill-monitor/`；skill-monitor | `core.test_teaching_monitor`、`core.test_latency_metrics`、`core.test_sustained_alerts`；`frontend/tests/teachingMonitor.test.ts`、`latencyMetrics.test.ts` | `reports/sustained-alerts.md`、`reports/review-latency-monitor.md` | 已实现 |
+| [AI-007](../openspec/changes/establish-course-foundation/specs/ai-platform/spec.md) 私有解题引导与真实检索 | `ai-platform` | `coursework_service.enqueue_guidance`、`coursework_views.guidance_tasks`；`/api/courses/<id>/guidance-tasks/` | `core.test_teaching_monitor` | — | 已实现 |
+| [SEC-001](../openspec/changes/establish-course-foundation/specs/delivery-security/spec.md) 全链路隔离与最小权限 | `delivery-security` | `views.member`、`file_access.py` 及各模块 `access()`；worker 执行前复核成员 | `core.test_baseline_security`、`core.tests`、`core.test_index_tasks`、`core.test_gradebook`、`core.test_review` | `reports/risk-authz.md` | 已实现 |
+| [SEC-002](../openspec/changes/establish-course-foundation/specs/delivery-security/spec.md) 文件与富文本安全 | `delivery-security` | `views.validate_file`、`file_views.preview_file`、`index_service`（总时限）、`question_import.py`；前端 `htmlArtifacts.ts`、`mathMarkdown.ts` | `core.test_homework`、`core.test_index_tasks`、`core.test_question_import`；`frontend/tests/htmlArtifacts.test.ts`、`mathMarkdown.test.ts`、`forum.test.ts` | — | 已实现 |
+| [SEC-003](../openspec/changes/establish-course-foundation/specs/delivery-security/spec.md) 关键操作审计与隐私 | `delivery-security` | `audit.RequestAuditMiddleware`、`audit_views.events`、`models.AuditEvent`、`SubmissionGradeRevision`；`/api/courses/<id>/audit-events/` | `core.test_baseline_security`、`core.test_sec08`、`core.tests`、`core.test_homework` | `reports/review-03.md`、`reports/review-sec08.md` | 已实现 |
+| [SEC-004](../openspec/changes/establish-course-foundation/specs/delivery-security/spec.md) SQL、XSS 与 CSRF 固定反例 | `delivery-security` | `apitest/cases/security-negative.json`、`verify_security_negative` 命令 | `core.test_baseline_security` | `reports/security-negative.md` | 已实现（浏览器渲染层 XSS 复验待队友，tasks 3.5） |
+| [DLV-001](../openspec/changes/establish-course-foundation/specs/delivery-security/spec.md) HTTPS 与公网交付 | `delivery-security` | `deploy/compose.production.yml`、`deploy/Caddyfile`、`scripts/rehearse_https.py`、`scripts/setup_production.py` | `core.test_https_deployment`；`scripts/tests/test_production_config.py` | `reports/https-deployment.md` | 部分：内部 CA 预演已做；公网 HTTPS 未做（无服务器与域名） |
+| [DLV-002](../openspec/changes/establish-course-foundation/specs/delivery-security/spec.md) 性能、安全与恢复证据 | `delivery-security` | `scripts/benchmark.js`、`scripts/rehearse_recovery.py`、`prepare_benchmark` 命令 | `scripts/tests/test_recovery.py` | `reports/bench.md`、`reports/recovery-rehearsal.md`、`reports/recovery-source-selection.md` | 部分：工程实测与恢复演练已做；容量、RPO、RTO 未冻结 |
+| [DLV-003](../openspec/changes/establish-course-foundation/specs/delivery-security/spec.md) CI 门禁与分支保护 | `delivery-security` | `.github/workflows/baseline.yml`、`Makefile`、`scripts/check.py`、`.gitleaks.toml` | `core.test_scheduled_tasks`（先红后绿用例） | `reports/gate-red-green.md`、`reports/pipeline.md` | 部分：CI 配置存在，远端从未成功运行；main 分支保护未启用 |
+| [DLV-004](../openspec/changes/establish-course-foundation/specs/delivery-security/spec.md) 容器交付 | `delivery-security` | `docker-compose.yml`、`backend/Dockerfile`、`frontend/Dockerfile`、`scripts/setup_local.py` | `scripts/tests/test_smoke.py` | `reports/boot-reproduce.md` | 部分：Compose 一键启动与健康检查已有；后端镜像单阶段、root 运行；镜像检查无运行记录 |
 
-- Requirement ID 一经进入实现或验收记录不再复用；拆分和废弃保留映射。
-- 每次提交实现时在 PR 引用 Requirement ID 与验收编号，更新任务但不提前勾选独立验收。
-- P1 未启动为“未纳入当前交付”，不是失败，也不是已完成；启动或裁剪需双方记录。
-- 共同模块必须在实现开始前指定单项主责与独立验收人，不能用“共同”规避责任。
+### add-core-teaching-loop：测验、论坛、成绩册、知识图谱
+
+| Requirement | capability | 实现位置 | 测试模块 | 证据报告 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| [QZ-001](../openspec/changes/add-core-teaching-loop/specs/quiz/spec.md) 五类题与知识点题库 | `quiz` | `quiz_views.questions`、`quiz_models.Question`；`/api/courses/<id>/questions/`、`/api/questions/<id>/`、`/api/quiz-attempts/<id>/images/<qid>/` | `core.test_quiz`；`frontend/tests/quiz.test.ts` | `reports/review-quiz-experience.md` | 已实现 |
+| [QZ-002](../openspec/changes/add-core-teaching-loop/specs/quiz/spec.md) 发布规则与开考试卷快照 | `quiz` | `quiz_service.py`（规则、快照）、`quiz_views.quizzes`；`/api/courses/<id>/quizzes/`、`/api/quizzes/<id>/publish/`、`/api/quizzes/<id>/attempts/` | `core.test_quiz` | `reports/review-02.md` | 已实现（窗口外与次数用尽的 409 缺用例，见 tasks 1.3） |
+| [QZ-003](../openspec/changes/add-core-teaching-loop/specs/quiz/spec.md) 带版本的自动保存 | `quiz` | `quiz_views.save_answers`、`QuizSaveReceipt`；`/api/quiz-attempts/<id>/answers/` | `core.test_quiz`；`frontend/tests/quizAttempt.test.ts` | — | 已实现 |
+| [QZ-004](../openspec/changes/add-core-teaching-loop/specs/quiz/spec.md) 幂等交卷与服务端截止 | `quiz` | `quiz_views.submit`、`quiz_service.expire_attempts`；`/api/quiz-attempts/<id>/submit/`；forum-worker | `core.test_quiz`（`QuizConcurrencyTests`）、`core.test_scheduled_tasks` | `reports/risk-concurrency.md` | 已实现 |
+| [QZ-005](../openspec/changes/add-core-teaching-loop/specs/quiz/spec.md) 确定性评分与教师复核 | `quiz` | `quiz_service.record_grade`、`quiz_ai.py`；`/api/quiz-attempts/<id>/(review|suggestion|comparison)/` | `core.test_quiz`、`core.test_quiz_ai`；`frontend/tests/batchQuizReview.test.ts`、`questionComparison.test.ts` | `reports/review-batch-quiz-review.md`、`reports/review-question-comparison.md` | 已实现 |
+| [QZ-006](../openspec/changes/add-core-teaching-loop/specs/quiz/spec.md) 发布与学生可见性 | `quiz` | `quiz_views.publish_quiz`、`attempt_detail` | `core.test_quiz` | — | 已实现 |
+| [QZ-007](../openspec/changes/add-core-teaching-loop/specs/quiz/spec.md) 题目统计可复算 | `quiz` | `quiz_service.quiz_statistics`；`/api/quizzes/<id>/statistics/` | `core.test_quiz` | — | 已实现 |
+| [QZ-008](../openspec/changes/add-core-teaching-loop/specs/quiz/spec.md) 可审阅的批量题库导入 | `quiz` | `question_import.py`、`quiz_views.question_import_*`；`/api/courses/<id>/questions/import/(preview|commit)/`、`/api/question-import-template/<fmt>/` | `core.test_question_import` | `reports/mvp-completion-audit-20261116.md` | 已实现 |
+| [FRM-001](../openspec/changes/add-core-teaching-loop/specs/forum/spec.md) 课程讨论与匿名边界 | `forum` | `forum_views.py`、`models.ForumPost`；`/api/courses/<id>/forum/posts/`、`/api/forum/posts/<id>/` | `core.test_forum`；`frontend/tests/forum.test.ts` | `reports/x02.md` | 已实现 |
+| [FRM-002](../openspec/changes/add-core-teaching-loop/specs/forum/spec.md) 相似帖提示不阻断提问 | `forum` | `forum_views.similar`；`/api/courses/<id>/forum/similar/` | `core.test_forum` | `reports/x02.md` | 已实现 |
+| [FRM-003](../openspec/changes/add-core-teaching-loop/specs/forum/spec.md) 答疑草稿技能与教师发布 | `forum` | `forum_service.py`（草稿与失败码）、`forum_views.drafts`；`/api/forum/posts/<id>/drafts/`、`/api/forum/drafts/<id>/publish/` | `core.test_forum` | `reports/forum-diagnostics.md`、`reports/x02.md` | 已实现 |
+| [FRM-004](../openspec/changes/add-core-teaching-loop/specs/forum/spec.md) 未答复提醒可追踪 | `forum` | `forum_service.scan_reminders`、`scan_forum_reminders` 命令；`/api/courses/<id>/forum/todos/`；forum-worker | `core.test_forum`、`core.test_scheduled_tasks` | `reports/review-01.md` | 已实现 |
+| [GRD-001](../openspec/changes/add-core-teaching-loop/specs/gradebook/spec.md) 成绩项与确定性汇总 | `gradebook` | `gradebook_service.py`、`gradebook_views.py`；`/api/courses/<id>/grade-policy/`、`/api/courses/<id>/gradebook/` | `core.test_gradebook`；`frontend/tests/gradebook.test.ts` | `reports/x01.md` | 已实现 |
+| [GRD-002](../openspec/changes/add-core-teaching-loop/specs/gradebook/spec.md) 成绩发布与 Excel 导出 | `gradebook` | `gradebook_views.publication`、`export`；`/api/grade-snapshots/<id>/(publication|export)/` | `core.test_gradebook` | — | 已实现 |
+| [GRD-003](../openspec/changes/add-core-teaching-loop/specs/gradebook/spec.md) 学情展示与数据口径 | `gradebook` | `learning_service.py`、`learning_views.py`；`/api/courses/<id>/learning/` | `core.test_learning`；`frontend/tests/learning.test.ts`、`learning-summary.test.ts` | — | 已实现 |
+| [GRD-004](../openspec/changes/add-core-teaching-loop/specs/gradebook/spec.md) 可复核的诊断智能体与报告 | `gradebook` | `diagnostic_service.py`、`diagnostic_views.py`；`/api/courses/<id>/diagnostic-*`、`/api/diagnostic-reports/<id>/*`、`/api/diagnostic-versions/<id>/<kind>/` | `core.test_diagnostic`；`frontend/tests/diagnostic.test.ts` | — | 已实现 |
+| [GRD-005](../openspec/changes/add-core-teaching-loop/specs/gradebook/spec.md) 受控只读 MCP 数据工具 | `gradebook` | `data_mcp.py`；`/api/mcp/course-data/` | `core.test_data_mcp` | — | 已实现 |
+| [KNO-001](../openspec/changes/add-core-teaching-loop/specs/knowledge/spec.md) 知识点抽取技能与教师校对 | `knowledge` | `graph_service.py`、`graph_views.py`；`/api/courses/<id>/graph/(candidates|config|versions)/`、`/api/graph/candidates/<id>/review/` | `core.test_graph`；`frontend/tests/graph.test.ts` | — | 已实现 |
+| [KNO-002](../openspec/changes/add-core-teaching-loop/specs/knowledge/spec.md) 稳定知识点与资源关联 | `knowledge` | `graph_views.point_edit`、`link`；`/api/graph/points/<id>/`、`/api/graph/points/<id>/resources/` | `core.test_graph` | — | 已实现 |
+| [KNO-003](../openspec/changes/add-core-teaching-loop/specs/knowledge/spec.md) 可解释掌握度与图谱着色 | `knowledge` | `graph_views.graph`（复用 `learning_service`）；`/api/courses/<id>/graph/` | `core.test_graph`、`core.test_learning` | `reports/x01.md` | 已实现 |
+| [KNO-004](../openspec/changes/add-core-teaching-loop/specs/knowledge/spec.md) 受约束复习路径与间隔提醒 | `knowledge` | `review_service.py`、`review_views.py`；`/api/courses/<id>/review-plans/`、`/api/review-plans/<id>/(action)`、`/api/review-reminders/<id>/` | `core.test_review`；`frontend/tests/review.test.ts`、`reviewProgress.test.ts` | `reports/x01.md`、`reports/retained-chain.md` | 已实现 |
+
+### add-classroom-experience：课堂互动、预览笔记、通知日程（本学期不交付）
+
+| Requirement | capability | 实现位置 | 测试模块 | 证据报告 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| [INT-001](../openspec/changes/add-classroom-experience/specs/classroom-interaction/spec.md) 限时签到与补签 | `classroom-interaction` | 无 | 无 | — | 未做 |
+| [INT-002](../openspec/changes/add-classroom-experience/specs/classroom-interaction/spec.md) 投票抢答与重连统计 | `classroom-interaction` | 无 | 无 | — | 未做 |
+| [INT-003](../openspec/changes/add-classroom-experience/specs/classroom-interaction/spec.md) 匿名提问与出勤可见性 | `classroom-interaction` | 无 | 无 | — | 未做 |
+| [PRE-001](../openspec/changes/add-classroom-experience/specs/preview-notes/spec.md) 受控文件预览与目录 | `preview-notes` | 无（现有通用文件预览 `file_views.preview_file` 仅支持 PDF、图片、docx 文本、文本，属 HW-003） | 无 | — | 未做 |
+| [PRE-002](../openspec/changes/add-classroom-experience/specs/preview-notes/spec.md) 私有笔记与版本化阅读进度 | `preview-notes` | 无 | 无 | — | 未做 |
+| [PRE-003](../openspec/changes/add-classroom-experience/specs/preview-notes/spec.md) 来源页定位 | `preview-notes` | 无 | 无 | — | 未做 |
+| [NTF-001](../openspec/changes/add-classroom-experience/specs/notifications-calendar/spec.md) 公告和可追踪消息 | `notifications-calendar` | 无（成绩发布站内通知已由 UX-025 提供：`notification_*`） | 无 | — | 未做 |
+| [NTF-002](../openspec/changes/add-classroom-experience/specs/notifications-calendar/spec.md) 去重、偏好与日程一致性 | `notifications-calendar` | 无 | 无 | — | 未做 |
+| [NTF-003](../openspec/changes/add-classroom-experience/specs/notifications-calendar/spec.md) 可撤销 iCal 订阅 | `notifications-calendar` | 无 | 无 | — | 未做 |
+
+### import-personal-baseline：导入个人基线
+
+| Requirement | capability | 实现位置 | 测试模块 | 证据报告 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| [BASE-001](../openspec/changes/import-personal-baseline/specs/baseline-delivery/spec.md) 来源与可重复运行 | `baseline-delivery` | `scripts/setup_local.py`、`Makefile`、`docker-compose.yml`；来源记录见 `docs/history/baseline-v0.1.0.md` | `core.test_acceptance_seed`；`scripts/tests/test_production_config.py` | `reports/boot-reproduce.md`、`reports/review-00-baseline.md` | 已实现 |
+| [BASE-002](../openspec/changes/import-personal-baseline/specs/baseline-delivery/spec.md) 请求与工具授权边界 | `baseline-delivery` | `views.py` 请求边界、`agent_views.reindex_*`、`/health/` | `core.test_baseline_security` | `reports/security-fix-log.md` | 已实现 |
+| [BASE-003](../openspec/changes/import-personal-baseline/specs/baseline-delivery/spec.md) 检查与交付冒烟 | `baseline-delivery` | `scripts/check.py`、`scripts/smoke.py`、`.github/workflows/baseline.yml` | `scripts/tests/test_smoke.py` | `reports/ci-smoke.md`、`reports/pipeline.md`、`reports/gate-red-green.md` | 部分：CI 远端从未成功运行（同 DLV-003） |
+
+### teaching-skill-catalog：教学技能目录
+
+| Requirement | capability | 实现位置 | 测试模块 | 证据报告 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| [EDU-001](../openspec/changes/teaching-skill-catalog/specs/teaching-catalog/spec.md) 教学目录与可追溯来源 | `teaching-catalog` | `skill_catalog.py`、`teaching_skills/catalog.json`（18 项） | `core.test_platform` | `reports/teaching-evaluation.json`、`reports/teaching-update.md` | 已实现 |
+| [EDU-002](../openspec/changes/teaching-skill-catalog/specs/teaching-catalog/spec.md) 应用推荐与绑定兼容 | `teaching-catalog` | `skill_catalog.APPS`（9 个应用方向）、`platform_views.catalog` | `core.test_platform` | `reports/teaching-update.md` | 已实现 |
+| [EDU-003](../openspec/changes/teaching-skill-catalog/specs/teaching-catalog/spec.md) 脚本工具与真实服务验证 | `teaching-catalog` | `skill_runtime.py`、`verify_teaching_skills` 命令 | `core.test_platform` | `reports/teaching-evaluation.json` | 已实现 |
+
+### homework-review：作业提交与批改
+
+| Requirement | capability | 实现位置 | 测试模块 | 证据报告 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| [HW-001](../openspec/changes/homework-review/specs/homework/spec.md) 文字与多附件版本提交 | `homework` | `assignment_views.submit`；`/api/assignments/<id>/submit/` | `core.test_homework`；`frontend/tests/homework.test.ts` | `reports/review-assignment-loading.md` | 已实现 |
+| [HW-002](../openspec/changes/homework-review/specs/homework/spec.md) 教师批改与可控公开 | `homework` | `assignment_views.grade_submission`、`publish_grade`；`/api/submission-versions/<id>/(grade|publication)/` | `core.test_homework` | — | 已实现 |
+| [HW-003](../openspec/changes/homework-review/specs/homework/spec.md) 文件大窗预览与下载 | `homework` | `file_views.preview_file`、`FilePreview.vue`；`/api/files/<id>/preview/` | `core.test_homework` | — | 已实现 |
+
+### security-math：安全加固与数学展示
+
+| Requirement | capability | 实现位置 | 测试模块 | 证据报告 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| [SM-004](../openspec/changes/security-math/specs/math-display/spec.md) 安全数学展示 | `math-display` | `frontend/src/mathMarkdown.ts`、`math.css` | `frontend/tests/mathMarkdown.test.ts` | — | 已实现 |
+| [SM-001](../openspec/changes/security-math/specs/security-hardening/spec.md) 共享认证限流 | `security-hardening` | `auth_throttle.py` | `core.test_security_math` | — | 已实现 |
+| [SM-002](../openspec/changes/security-math/specs/security-hardening/spec.md) 只读配置与成员隐私 | `security-hardening` | `platform_views`、`views.members`（教师可见邮箱） | `core.test_security_math` | — | 已实现 |
+| [SM-003](../openspec/changes/security-math/specs/security-hardening/spec.md) 有界 MCP 响应 | `security-hardening` | `mcp_client.py` | `core.test_security_math`（`MCPBoundsTests`） | — | 已实现 |
+
+### exam-bank-agent：试卷识别与题库
+
+| Requirement | capability | 实现位置 | 测试模块 | 证据报告 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| [EB-001](../openspec/changes/exam-bank-agent/specs/exam-bank/spec.md) 持久化上传识别与可回查来源 | `exam-bank` | `exam_service.py`、`exam_views.py`、`process_exam_sources` 命令；exam-worker | `core.test_exam_bank` | `reports/exam-bank-evidence.json`、`reports/review-exam-bank.md` | 已实现 |
+| [EB-002](../openspec/changes/exam-bank-agent/specs/exam-bank/spec.md) 所有者管理与确认入库 | `exam-bank` | `exam_views.group_detail`、`source_detail` | `core.test_exam_bank` | `reports/review-exam-bank.md` | 已实现 |
+| [EB-003](../openspec/changes/exam-bank-agent/specs/exam-bank/spec.md) 图文题组与固定组卷 | `exam-bank` | `exam_views.groups`、`quiz_models.ExamPaperEntry` | `core.test_exam_bank`；`frontend/tests/examWorkspace.test.ts` | `reports/review-exam-bank.md` | 已实现 |
+| [EB-004](../openspec/changes/exam-bank-agent/specs/exam-bank/spec.md) 教师题库调用技能 | `exam-bank` | `exam_service` 题库工具（教师与所有者校验） | `core.test_exam_bank` | `reports/review-exam-bank.md` | 已实现 |
+| [EB-005](../openspec/changes/exam-bank-agent/specs/exam-bank/spec.md) 逐题 AI 评阅建议 | `exam-bank` | `quiz_ai.py`、`useBatchQuizReview.ts` | `core.test_quiz_ai`、`core.test_exam_bank` | `reports/review-batch-quiz-review.md` | 已实现 |
+| [EB-006](../openspec/changes/exam-bank-agent/specs/exam-bank/spec.md) 持续可编辑的原卷 | `exam-bank` | `exam_service`（可编辑原卷）、`ExamWorkspace.vue`、`PaperImageCropper.vue` | `core.test_exam_bank`；`frontend/tests/examWorkspace.test.ts`、`paperImageCropper.test.ts` | `reports/review-editable-paper.md`、`reports/review-crop-preview.md` | 已实现 |
+
+### ux-foundation：课程体验
+
+| Requirement | capability | 实现位置 | 测试模块 | 证据报告 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| [UX-003](../openspec/changes/ux-foundation/specs/assessment-authoring/spec.md) 评分权重即时校验 | `assessment-authoring` | `GradebookWorkspace.vue`（权重校验）、`gradebook_service.validate_items` | `frontend/tests/gradebook.test.ts`；`core.test_gradebook` | `reports/review-ux-foundation.md` | 已实现 |
+| [UX-004](../openspec/changes/ux-foundation/specs/assessment-authoring/spec.md) 组卷设分与草稿恢复 | `assessment-authoring` | `QuizWorkspace.vue`、`quiz_service`（随机规则设分） | `frontend/tests/quiz.test.ts`；`core.test_quiz` | `reports/review-02.md` | 已实现 |
+| [UX-023](../openspec/changes/ux-foundation/specs/assessment-authoring/spec.md) 裁图预览与键盘微调 | `assessment-authoring` | `PaperImageCropper.vue` | `frontend/tests/paperImageCropper.test.ts` | `reports/review-crop-preview.md` | 已实现 |
+| [UX-026](../openspec/changes/ux-foundation/specs/assessment-authoring/spec.md) 题库组合筛选 | `assessment-authoring` | `ExamWorkspace.vue`、`exam_views.py`（题库组合筛选） | `core.test_exam_bank`；`frontend/tests/examWorkspace.test.ts` | `reports/review-bank-filters.md` | 已实现 |
+| [UX-001](../openspec/changes/ux-foundation/specs/course-shell/spec.md) 分层课程导航 | `course-shell` | `CourseNavigation.vue`、`router.ts` | `frontend/tests/courseNavigation.test.ts`、`routing.test.ts` | `reports/review-ux-routing.md`、`reports/review-ux-foundation.md` | 已实现 |
+| [UX-002](../openspec/changes/ux-foundation/specs/course-shell/spec.md) 并发操作反馈与保存提示 | `course-shell` | `useToasts.ts`、`ToastStack.vue` | `frontend/tests/toasts.test.ts` | `reports/review-ux-foundation.md` | 已实现 |
+| [UX-011](../openspec/changes/ux-foundation/specs/course-shell/spec.md) 加载占位与空状态区分 | `course-shell` | `WorkspaceSkeleton.vue`、`WorkspaceLoadError.vue` | `frontend/tests/workspaceSkeleton.test.ts` | `reports/review-ux-skeleton.md` | 已实现 |
+| [UX-012](../openspec/changes/ux-foundation/specs/course-shell/spec.md) 工作区按需加载 | `course-shell` | `router.ts`、`asyncWorkspace.ts` | `frontend/tests/asyncWorkspace.test.ts` | `reports/review-ux-lazy-workspaces.md` | 已实现 |
+| [UX-014](../openspec/changes/ux-foundation/specs/course-shell/spec.md) 稳定课程位置与浏览历史 | `course-shell` | `router.ts`、`CourseNavigation.vue` | `frontend/tests/routing.test.ts`、`courseNavigation.test.ts` | `reports/review-ux-routing.md` | 已实现 |
+| [UX-024](../openspec/changes/ux-foundation/specs/course-shell/spec.md) 按角色呈现的课程首页 | `course-shell` | `CourseOverview.vue`、`dashboard_views.overview`；`/api/courses/<id>/overview/` | `core.test_dashboard`；`frontend/tests/courseOverview.test.ts` | `reports/review-course-overview.md` | 已实现 |
+| [UX-005](../openspec/changes/ux-foundation/specs/forum-experience/spec.md) 论坛解决方案与公开回复搜索 | `forum-experience` | `ForumWorkspace.vue`、`forum_views.py`（解决方案、回复搜索） | `core.test_forum`；`frontend/tests/forum.test.ts` | `reports/review-ux-forum-discovery.md` | 已实现 |
+| [UX-007](../openspec/changes/ux-foundation/specs/forum-experience/spec.md) 提问前相似讨论提示 | `forum-experience` | `ForumWorkspace.vue`、`forum_views.similar` | `core.test_forum`；`frontend/tests/forum.test.ts` | `reports/review-ux-forum-discovery.md` | 已实现 |
+| [UX-008](../openspec/changes/ux-foundation/specs/forum-experience/spec.md) 论坛发现排序与发布者筛选 | `forum-experience` | `ForumWorkspace.vue` | `frontend/tests/forum.test.ts` | `reports/review-ux-forum-discovery.md` | 已实现 |
+| [UX-009](../openspec/changes/ux-foundation/specs/forum-experience/spec.md) 论坛未发布内容恢复 | `forum-experience` | `ForumWorkspace.vue`（本地草稿恢复） | `frontend/tests/forum.test.ts` | `reports/review-ux-forum-drafts.md` | 已实现 |
+| [UX-028](../openspec/changes/ux-foundation/specs/forum-experience/spec.md) 论坛帖子稳定地址 | `forum-experience` | `ForumWorkspace.vue`、`forum_views.py` | `core.test_forum`；`frontend/tests/forum.test.ts` | `reports/review-forum-links.md` | 已实现 |
+| [UX-025](../openspec/changes/ux-foundation/specs/grade-notifications/spec.md) 持久成绩通知与已读状态 | `grade-notifications` | `notification_*`、`NotificationCenter.vue`；`/api/notifications/*` | `core.test_notifications`；`frontend/tests/notifications.test.ts` | `reports/review-grade-notifications.md` | 已实现 |
+| [UX-017](../openspec/changes/ux-foundation/specs/grading-workspace/spec.md) 跨课程待批改入口 | `grading-workspace` | `GradingCenter.vue`、`assignment_views.grading_queue`；`/api/grading-queue/` | `core.test_homework`；`frontend/tests/gradingCenter.test.ts` | `reports/review-grading-center.md` | 已实现 |
+| [UX-019](../openspec/changes/ux-foundation/specs/grading-workspace/spec.md) 批改草稿离开保护 | `grading-workspace` | `unsavedReviewNotes.ts`、`GradingCenter.vue` | `frontend/tests/gradingCenter.test.ts` | `reports/review-grading-center.md` | 已实现 |
+| [UX-020](../openspec/changes/ux-foundation/specs/grading-workspace/spec.md) 测验按题对比批改 | `grading-workspace` | `QuestionComparison.vue`、`quiz_views.comparison` | `core.test_quiz`；`frontend/tests/questionComparison.test.ts` | `reports/review-question-comparison.md` | 已实现 |
+| [UX-021](../openspec/changes/ux-foundation/specs/grading-workspace/spec.md) 本页批量 AI 评阅与逐题采用 | `grading-workspace` | `useBatchQuizReview.ts`、`quiz_ai.py` | `core.test_quiz_ai`；`frontend/tests/batchQuizReview.test.ts` | `reports/review-batch-quiz-review.md` | 已实现 |
+| [UX-022](../openspec/changes/ux-foundation/specs/grading-workspace/spec.md) 按题工作台可恢复错误反馈 | `grading-workspace` | `RequestErrorPanel.vue` | `frontend/tests/apiError.test.ts` | `reports/review-request-error-panel.md` | 已实现 |
+| [UX-010](../openspec/changes/ux-foundation/specs/learning-views/spec.md) 复习轮次进度与下一步 | `learning-views` | `ReviewProgress.vue` | `frontend/tests/reviewProgress.test.ts` | `reports/review-ux-review-progress.md` | 已实现 |
+| [UX-013](../openspec/changes/ux-foundation/specs/learning-views/spec.md) 基于证据的个人学情概览 | `learning-views` | `LearningSummary.vue`、`learning_views.py` | `frontend/tests/learning-summary.test.ts`；`core.test_learning` | `reports/review-ux-learning-summary.md` | 已实现 |
+| [UX-015](../openspec/changes/ux-foundation/specs/learning-views/spec.md) 错题复习入口 | `learning-views` | `WrongAnswerWorkspace.vue`、`coursework_views.wrong_answers` | `frontend/tests/wrongAnswers.test.ts`；`core.test_coursework` | `reports/review-ux-wrong-answers.md` | 已实现 |
+| [UX-016](../openspec/changes/ux-foundation/specs/learning-views/spec.md) 私有错题自评与备注 | `learning-views` | `coursework_views.wrong_answer_reviews`、`WrongAnswerWorkspace.vue` | `core.test_coursework`；`frontend/tests/wrongAnswers.test.ts` | `reports/review-wrong-answer-state.md` | 已实现 |
+
+## 课程要求到 Requirement
+
+| 课程要求 | Requirement |
+| --- | --- |
+| 登录与班级隔离 | FND-001、SEC-001 |
+| 主路径一：讲义上传、切分建索引、本班检索带来源 | FND-002、AI-002 |
+| 主路径二：助手配置与对话（提示词、技能、检索、工具、流式、记录） | FND-003、AI-001、AI-004 |
+| 主路径三：作业发布、提交、批改、改分、错题、错题讲解 | FND-004、FND-005、HW-001 至 HW-003 |
+| 五项 AI 能力：大模型、知识库与 RAG、智能体、技能、MCP | AI-001 至 AI-007、GRD-005 |
+| 必做三技能：解题引导、作业批改、错题讲解 | AI-004、AI-007、FND-004 |
+| 安全：权限、密钥、注入、XSS/CSRF、审计七列 | SEC-001 至 SEC-004、SM-001 至 SM-003 |
+| 异步三判据（202、停消费者、重复投递） | FND-005 |
+| 门禁（CI、分支保护、先红后绿）与容器交付 | DLV-003、DLV-004、BASE-003 |
+| 公网部署、性能与恢复 | DLV-001、DLV-002 |
+| 观测：指标、图表、告警 | AI-006 |
+| 扩展方向 E1 测验与题库 | QZ-001 至 QZ-008、EB-001 至 EB-006 |
+| 扩展方向 E3 论坛 | FRM-001 至 FRM-004 |
+| 扩展方向 E4 成绩册与学情 | GRD-001 至 GRD-005 |
+| 扩展方向 E5 知识图谱与复习 | KNO-001 至 KNO-004 |
+| 扩展方向 E2、E6、E7（本学期不交付） | INT-001 至 INT-003、PRE-001 至 PRE-003、NTF-001 至 NTF-003 |
+
+## ID 变更记录
+
+Requirement ID 一经进入实现或验收记录不再复用；拆分与新增在此保留映射。
+
+| ID | 变化 |
+| --- | --- |
+| FND-005 | 新增。从 FND-004 的"异步提交受理"场景中拆出，并补入停消费者、重复投递、P95 三判据 |
+| AI-007 | 新增。从 AI-004 的"私有解题引导与真实检索"场景中拆出 |
+| SEC-004 | 新增。从 DLV-002 的"固定 SQL、XSS 与 CSRF 反例"场景中拆出 |
+| DLV-003、DLV-004 | 新增。CI 门禁与分支保护、容器交付，此前未写入规约 |
+| QZ-008 | 此前规约中已有，但追踪表、proposal、tasks 只写到 QZ-007，现补齐 |
+| SEC-003 | 补入审计七项信息（对应 `AuditEvent` 字段）与被拒请求同样记录的场景 |
+
+## 维护规则
+
+- 提交实现时在 PR 描述中引用 Requirement ID，并同步更新对应 `tasks.md` 的勾选与 `evidence:`；独立验收通过前不勾选验收类任务。
+- 状态由代码与测试决定，不由文档描述决定；改变状态时同时给出测试模块或证据报告路径。
+- 新增或拆分 Requirement 时在上节登记；共同模块在实现开始前指定单项主责与独立验收人，见 [团队分工](team.md)。
+- 追加或修改本表后运行 `npx --yes --package=@fission-ai/openspec@1.15.0 openspec validate --all --strict --no-interactive`，并核对每个 ID 仍能在 spec 中找到。
