@@ -38,7 +38,7 @@
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1,backend` | Django Host 白名单；开头的点匹配所有子域 | 用其他域名访问时；用 Cloudflare 隧道公网访问时加 `.trycloudflare.com`，见 [deployment.md](deployment.md#公网访问cloudflare-隧道) |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5174,http://127.0.0.1:5174` | 允许的浏览器来源，同时作 CSRF 受信来源 | 改端口或域名时 |
 | `COOKIE_SECURE` | `0` | 设为 `1` 时 CSRF/会话 Cookie 仅走 HTTPS | HTTPS 部署 |
-| `AUTH_TRUST_PROXY_IP` | `1` | 登录限流是否读 `X-Real-IP`；仅在代理覆盖该头且后端端口不对外时安全 | 多一层代理时改 `0` 或重配 |
+| `AUTH_TRUST_PROXY_IP` | `1` | 登录限流是否读 `X-Real-IP`；仅在代理覆盖该头且后端端口不对外时安全。隧道部署时该头取 `Cf-Connecting-Ip`，见 security.md | 多一层代理时改 `0` 或重配 |
 | `DJANGO_TRUST_PROXY_TLS` | `0` | 信任 `X-Forwarded-Proto`，由生产覆盖设为 `1` | 仅生产覆盖 |
 | `DJANGO_HTTPS_ONLY` | `0` | HTTP 跳转 HTTPS（健康检查路径豁免） | 仅生产覆盖 |
 | `DJANGO_HSTS_SECONDS` | `0` | HSTS 有效期，生产覆盖为 `86400`，不含 includeSubDomains/preload | 仅生产覆盖 |

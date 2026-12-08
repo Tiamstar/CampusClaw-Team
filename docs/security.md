@@ -76,7 +76,7 @@ IP 来源：`AUTH_TRUST_PROXY_IP=1` 时读 `X-Real-IP`，只适用于配套 Ngin
 
 - 暴露面：`cloudflared` 只转发 `http://localhost:5174`（Nginx）。数据库、后端、Mailpit、MCP 工具服务的宿主端口只绑定 `127.0.0.1`，`sandbox-runner` 不发布端口，公网无法直接访问。
 - `/admin/` 封锁：经隧道的请求带 `Cf-Connecting-Ip` 头，`frontend/nginx.conf` 的 `location /admin/` 对带该头的请求直接返回 404。伪造该头只会让自己被拒。后台只能从本机 `http://localhost:5174/admin/` 访问。
-- 限流来源：后端取 Nginx 写入的 `X-Real-IP`（即 `$remote_addr`），隧道访客在后端看来共用同一个来源地址，所以登录与验证码的 IP 维度额度被所有公网访客共用；邮箱维度仍按邮箱各自计数。不改用 `Cf-Connecting-Ip`，因为客户端能伪造它来绕过 IP 限流。
+- 限流来源：`frontend/nginx.conf` 把 `X-Real-IP` 设为 `Cf-Connecting-Ip`（没有该头时用 TCP 对端地址），隧道访客按各自的真实地址计数，一个访客刷登录不会占满别人的 IP 额度。可以这样信任该头，是因为宿主端口 5174 只绑定 `127.0.0.1`，远程只能经隧道进入，而 Cloudflare 边缘会拒绝访客自带的 `Cf-Connecting-Ip`：2026-12-08 实测带该头的请求经隧道返回 Cloudflare 的 403，到不了 Nginx。若以后把 5174 直接暴露给其他网络，必须先删掉这条 `map`，否则客户端可以伪造来源地址绕过 IP 限流。邮箱维度（每邮箱 15 分钟 10 次）不受影响，知道账号邮箱的人仍可短时间锁住该账号的登录。
 - 注册验证码发到本机 Mailpit，公网访客收不到，只能使用提供的演示账号。
 - 服务在本机运行，`sandbox-runner` 挂载的 `docker.sock` 就在这台机器上，见下节。
 

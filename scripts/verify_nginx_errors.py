@@ -47,6 +47,13 @@ def main():
     status, headers, body = http(args.base, '/health/live/')
     check('Server 头不带版本号', headers.get('Server', '').lower() == 'nginx', f"Server: {headers.get('Server')}")
 
+    status, headers, body = http(args.base, '/')
+    lower = {k.lower(): v for k, v in headers.items()}
+    check('页面带防嵌套与嗅探头', lower.get('x-frame-options') == 'DENY' and lower.get('x-content-type-options') == 'nosniff'
+          and "frame-ancestors 'none'" in lower.get('content-security-policy', ''), str({k: lower.get(k) for k in ('x-frame-options', 'x-content-type-options', 'content-security-policy')}))
+    status, headers, body = http(args.base, '/api/courses/')
+    check('/api/ 的安全头只出现一份', status == 401 and len([k for k in headers if k.lower() == 'x-frame-options']) == 1, f'{status}')
+
     status, headers, body = http(args.base, '/api/' + 'a' * 9000)
     check('414 超长地址返回 JSON', status == 414 and is_json_error(body), f'{status} {body[:60]!r}')
 
