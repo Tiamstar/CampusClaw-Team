@@ -1,5 +1,7 @@
 # 本地独立启动复现
 
+> 历史快照（2026-11-04），命令已按后续版本调整，现行启动步骤见 [README.md](../README.md)，冒烟命令见 [ci-smoke.md](ci-smoke.md)。
+
 日期为 2026-11-04。环境为 Windows、Docker Desktop Linux 引擎 28.1.1、Node.js 24.19.0。小组项目使用新的 `campusclaw-team` Compose 项目和独立数据卷，保留个人项目环境。
 
 执行本地随机配置初始化、构建后端与服务镜像，再执行下列命令。

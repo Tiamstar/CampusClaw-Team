@@ -1,6 +1,8 @@
 # 试卷题库实现者审核
 
-2026-11-17，Codex 自审，关联 EB-001–004；不是组员交叉签署。行为与实际操作见 [交付说明](../docs/exam-bank-delivery.md)，模型及浏览器记录见 [证据](exam-bank-evidence.json)。
+> 数字为当时快照，现状见 [report.md](../report.md)。
+
+2026-11-17，Codex 自审，关联 EB-001–004；不是组员交叉签署。行为与实际操作见 [交付说明](../docs/features/quiz-and-question-bank.md)，模型及浏览器记录见 [证据](exam-bank-evidence.json)。
 
 | 检查类别 | 保证、依据及失效条件 |
 | --- | --- |

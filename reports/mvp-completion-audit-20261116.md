@@ -1,8 +1,10 @@
 # MVP 当前完成审计
 
-2026-11-16 批量题库导入追加审计：针对用户指出的效率与工程质量不足，本轮交付了模板化 XLSX/DOCX 预览导入，并记录明确格式限制。七类/七维自审与迁移前备份顺序缺口见 [E1 交付记录](../docs/quiz-delivery.md)。最终统一检查通过：宿主20、后端227（导入8）、前端85、迁移无漂移、类型检查和构建通过，OpenSpec 7项通过；第一次后端失败和 Windows 编码失败均修正后重跑。迁移后独立恢复78表/21附件一致，不可冒充迁移前备份。真实网页在课程6保留导入批次1及题目11–15，错误预览禁用提交，390px无页面溢出。不会把 Codex 自测称为组员工作完成，也不代替成员交叉验收；当前仅限定文本模板格式，OCR/PDF和复杂版式尚不支持。公网作为附加项，容量与恢复目标仍未定。
+> 历史快照（2026-11-16），其中的缺口和测试数量均已过期，现状见 [report.md](../report.md) 和 [docs/requirements-traceability.md](../docs/requirements-traceability.md)。
 
-2026-11-16用户补充决定：公网改为本轮附加项，不再阻塞本地功能交付；容量/RPO/RTO/保留周期未确定。详见 [范围决定](../docs/delivery-scope.md)。下表继续记录完整课程要求的证据缺口，不将公网缺口用作等待本地验收的理由；未定指标不自行记为达标。
+2026-11-16 批量题库导入追加审计：针对用户指出的效率与工程质量不足，本轮交付了模板化 XLSX/DOCX 预览导入，并记录明确格式限制。七类/七维自审与迁移前备份顺序缺口见 [E1 交付记录](../docs/features/quiz-and-question-bank.md)。最终统一检查通过：宿主20、后端227（导入8）、前端85、迁移无漂移、类型检查和构建通过，OpenSpec 7项通过；第一次后端失败和 Windows 编码失败均修正后重跑。迁移后独立恢复78表/21附件一致，不可冒充迁移前备份。真实网页在课程6保留导入批次1及题目11–15，错误预览禁用提交，390px无页面溢出。不会把 Codex 自测称为组员工作完成，也不代替成员交叉验收；当前仅限定文本模板格式，OCR/PDF和复杂版式尚不支持。公网作为附加项，容量与恢复目标仍未定。
+
+2026-11-16用户补充决定：公网改为本轮附加项，不再阻塞本地功能交付；容量/RPO/RTO/保留周期未确定。详见 [范围决定](../docs/decisions.md)。下表继续记录完整课程要求的证据缺口，不将公网缺口用作等待本地验收的理由；未定指标不自行记为达标。
 
 更新：2026-11-16；本次核对实现提交 `acca41d`（验收时记录完整SHA）。执行者 Codex，结论仍为**本地可用，尚未满足完整课程交付**。下文“历史审计”保留早期结论和后续追加；当前判定以本节为准。
 
@@ -17,7 +19,7 @@
 | 性能、安全与AI运行监控 | [基线](bench.md)、[安全反例](security-negative.md)、[持续告警](sustained-alerts.md)；真实worker120秒触发/恢复已保留 | 单账号VU不等于多人容量；团队容量/SLO及独立复验未完成 |
 | 当前本地门禁 | 实现提交acca41d对应宿主20/后端219/前端84通过、生产构建、安全检查、7项严格规约校验；[执行记录](sustained-alerts.md) | 门禁只覆盖各自断言，不替代真人、部署和模型语义验收 |
 | CI与仓库治理 | 2026-11-16只读复查最新远端运行仍为41993300903，旧提交6c26036的check无执行步骤，注释明确因账单锁定未启动；main受保护标记为false；[冒烟修复](ci-smoke.md)仅本地成功 | 所有者处理账单阻塞，随后在交付提交运行CI；管理员配置主干保护 |
-| 反馈与个人贡献 | 尚无三名真实使用者反馈或组员独立签署 | 按[验收包](../docs/team-acceptance-packet.md)、[反馈模板](../docs/templates/user-feedback.md)和[贡献模板](../docs/templates/contribution-record.md)由实际执行者填写 |
+| 反馈与个人贡献 | 尚无三名真实使用者反馈或组员独立签署 | 按[验收包](../docs/acceptance.md)、[反馈模板](../docs/templates/user-feedback.md)和[贡献模板](../docs/templates/contribution-record.md)由实际执行者填写 |
 
 AI-006现行规约只要求站内告警，E7邮件/日历是P1；外部联系人通知不作为本轮MVP新增完成门槛。当前没有外部通知实现或发送证据。团队若新增该范围，应另行评审。
 
@@ -33,7 +35,7 @@ AI-006现行规约只要求站内告警，E7邮件/日历是P1；外部联系人
 
 ## 历史审计（保留原始时点）
 
-审计时间：2026-11-16。依据 [项目章程](../docs/project-charter.md) 的 MVP 定义、[验收计划](../docs/acceptance-plan.md) 和当前提交 `48b42b5`。执行者为 Codex；本表不是组员独立验收，也不是公网部署结论。
+审计时间：2026-11-16。依据 [项目章程](../docs/history/charter.md) 的 MVP 定义、[验收计划](../docs/acceptance.md) 和当前提交 `48b42b5`。执行者为 Codex；本表不是组员独立验收，也不是公网部署结论。
 
 ## 判定规则
 
@@ -41,13 +43,13 @@ AI-006现行规约只要求站内告警，E7邮件/日历是P1；外部联系人
 
 | 范围 | 当前判定 | 已有证据 | 仍缺的完成条件 |
 | --- | --- | --- | --- |
-| 课程底座 FND-001/002/003 | 本地可用 | `docs/baseline-v0.1.0.md`、`docs/material-index-delivery.md`、`docs/course-assistant-delivery.md`；权限、索引持久化、配置只读和真实账号记录 | 另一成员在干净环境复现，公网主路径 |
-| E1 / QZ-001–007 | 本地实现与自测 | `docs/quiz-delivery.md`、测验专项后端/前端用例、真实学生答卷与待复核记录 | E1 主责之外的成员按 AC-Q01–Q07 独立验收；X01 联调 |
-| E3 / FRM-001–004 | 本地实现与安全验证 | `docs/forum-delivery.md`、安全反例课程12、真实论坛帖子/草稿/待办、浏览器脚本净化证据 | E3 主责之外的成员按 AC-FR01–FR04 独立验收；X02 联调 |
-| E4 / GRD-001–005 | 分阶段本地实现 | `docs/gradebook-delivery.md`、`docs/learning-mcp-delivery.md`、`docs/diagnostic-delivery.md`、`docs/coursework-ai-delivery.md`；成绩5.00/revision4、快照89.60和报告均保留 | 统一成绩→学情→诊断→图谱链路的独立回查；E4 交叉验收和 X01 |
-| E5 / KNO-001–004 | 本地实现与自测 | `docs/graph-delivery.md`、`docs/review-path-delivery.md`；候选/批准图谱、未知节点、计划 #2 与9条提醒保留 | E5 主责之外的成员按 AC-K01–K04 独立验收；X01 |
+| 课程底座 FND-001/002/003 | 本地可用 | `docs/history/baseline-v0.1.0.md`、`docs/features/materials.md`、`docs/features/assistant-and-skills.md`；权限、索引持久化、配置只读和真实账号记录 | 另一成员在干净环境复现，公网主路径 |
+| E1 / QZ-001–007 | 本地实现与自测 | `docs/features/quiz-and-question-bank.md`、测验专项后端/前端用例、真实学生答卷与待复核记录 | E1 主责之外的成员按 AC-Q01–Q07 独立验收；X01 联调 |
+| E3 / FRM-001–004 | 本地实现与安全验证 | `docs/features/forum.md`、安全反例课程12、真实论坛帖子/草稿/待办、浏览器脚本净化证据 | E3 主责之外的成员按 AC-FR01–FR04 独立验收；X02 联调 |
+| E4 / GRD-001–005 | 分阶段本地实现 | `docs/features/grades-and-learning.md`、`docs/features/grades-and-learning.md`、`docs/features/grades-and-learning.md`、`docs/features/coursework.md`；成绩5.00/revision4、快照89.60和报告均保留 | 统一成绩→学情→诊断→图谱链路的独立回查；E4 交叉验收和 X01 |
+| E5 / KNO-001–004 | 本地实现与自测 | `docs/features/knowledge-graph-and-review.md`、`docs/features/knowledge-graph-and-review.md`；候选/批准图谱、未知节点、计划 #2 与9条提醒保留 | E5 主责之外的成员按 AC-K01–K04 独立验收；X01 |
 | 安全 SEC-001–003 | 本地证据充分 | `reports/security-negative.md`、`reports/security-negative-evidence.json`；SQL/XSS/CSRF 18项真实HTTP检查、浏览器DOM和成员邮箱权限验证 | 其他成员复验；不宣称完整渗透测试 |
-| AI-005/006 | 本地可用与真实账号证据 | `docs/mcp-confirmation-delivery.md`、`docs/latency-monitor-delivery.md`；课程11/7数据和窄屏验收保留 | 成员独立复核；容量/SLO、外部通知、公网未完成 |
+| AI-005/006 | 本地可用与真实账号证据 | `docs/features/mcp.md`、`docs/features/observability.md`；课程11/7数据和窄屏验收保留 | 成员独立复核；容量/SLO、外部通知、公网未完成 |
 | DLV-001 | 未完成 | Compose、迁移、健康检查和本机启动记录 | 空库由非主实现者复现；公网HTTPS三条主路径 |
 | DLV-002 | 部分完成 | `reports/bench.md`、各迁移恢复记录、固定SQL/XSS/CSRF证据 | 团队冻结容量/RPO/RTO阈值；独立性能与恢复验收 |
 
@@ -57,15 +59,15 @@ AI-006现行规约只要求站内告警，E7邮件/日历是P1；外部联系人
 
 ## 当前可复现门槛
 
-在当前工作树执行过的最终本地门槛包括：统一检查 191 项后端、前端测试和生产构建退出 0；安全检查退出 0；7 个 OpenSpec 变更严格校验通过。最后一次安全反例运行实际保留课程12和帖子；学生成员查询不返回邮箱。具体命令和账号约束见 [小组交叉验收包](../docs/team-acceptance-packet.md)。
+在当前工作树执行过的最终本地门槛包括：统一检查 191 项后端、前端测试和生产构建退出 0；安全检查退出 0；7 个 OpenSpec 变更严格校验通过。最后一次安全反例运行实际保留课程12和帖子；学生成员查询不返回邮箱。具体命令和账号约束见 [小组交叉验收包](../docs/acceptance.md)。
 
 ## 不得提前标记的项目
 
-GitHub CI 仍受仓库所属账号账单锁定影响，主干保护未由管理员配置；没有公网地址、团队冻结容量/RPO/RTO、三名真实使用者反馈或组员独立签字。`docs/team-workflow.md` 的用户未提交修改不属于本审计提交。以上项目保持待办，不通过删除测试或复用 Codex 自测结果改变结论。
+GitHub CI 仍受仓库所属账号账单锁定影响，主干保护未由管理员配置；没有公网地址、团队冻结容量/RPO/RTO、三名真实使用者反馈或组员独立签字。`docs/team.md` 的用户未提交修改不属于本审计提交。以上项目保持待办，不通过删除测试或复用 Codex 自测结果改变结论。
 
 ## 下一步出口
 
-1. 由李非凡、陈志康按交叉责任表各自验收对方功能，并在 `docs/team-acceptance-packet.md` 填写提交号、环境、时间和结果。
+1. 由李非凡、陈志康按交叉责任表各自验收对方功能，并在 `docs/acceptance.md` 填写提交号、环境、时间和结果。
 2. 共同冻结性能、恢复和公网配置，再执行 AC-D01、AC-D02。
 3. 完成 X01/X02 同一课程的端到端回查，保留旧失败记录和修复后的新证据。
 4. 只有上述记录齐全后，才能在章程中将 MVP 标记为通过。

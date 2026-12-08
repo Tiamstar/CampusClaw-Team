@@ -1,5 +1,7 @@
 # UX-025 成绩通知审核
 
+> 数字为当时快照，现状见 [report.md](../report.md)。
+
 2026-11-18，Codex工程自测，非成员独立验收。关联UX-025、T2/T5及notifications-calendar既有通知方向；本轮只交付成绩站内通知。
 
 ## 七类检查

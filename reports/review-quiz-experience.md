@@ -1,6 +1,8 @@
 # 答题、批改与助手体验审核
 
-2026-11-17，执行者 Codex；结论：本地可用，待成员独立验收。依据见 docs/quiz-experience-delivery.md。
+> 数字为当时快照，现状见 [report.md](../report.md)。
+
+2026-11-17，执行者 Codex；结论：本地可用，待成员独立验收。依据见 docs/features/quiz-and-question-bank.md。
 
 ## 七类检查
 

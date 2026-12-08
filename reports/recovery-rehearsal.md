@@ -1,6 +1,8 @@
 # 完整恢复演练与代码审核
 
-2026-11-16，执行者Codex。关联DLV-002 / AC-D02，操作说明见 [恢复流程](../docs/recovery-rehearsal.md)，机器可读汇总见 [证据](recovery-rehearsal-evidence.json)。本轮是实现者本机工程验证，不是组员签字或最终恢复验收。
+> 数字为当时快照，现状见 [report.md](../report.md)。
+
+2026-11-16，执行者Codex。关联DLV-002 / AC-D02，操作说明见 [恢复流程](../docs/deployment.md)，机器可读汇总见 [证据](recovery-rehearsal-evidence.json)。本轮是实现者本机工程验证，不是组员签字或最终恢复验收。
 
 ## 实际结果
 
