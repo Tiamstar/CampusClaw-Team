@@ -1,38 +1,47 @@
 # 实现 P0 教学闭环
 
-状态：提议中，待评审；优先级：P0；实现：未开始。
-
 ## Why
 
-初步设计的主要增量是 E1、E3、E4、E5。它们通过统一知识点连接测验、答疑、成绩证据和复习建议，避免把 AI 功能做成与教学数据脱节的通用聊天框。
+任课教师需要在同一个平台上出题组卷、收答疑问题、看成绩和学情；学生需要知道自己哪些知识点薄弱并得到复习安排。如果这四件事各自独立，AI 功能就会退化成与教学数据脱节的聊天框，教师也无法核对分数从何而来。
+
+初步设计把它们拆成四个 P0 模块：E1 测验与题库、E3 论坛、E4 成绩册与学情、E5 知识图谱与复习。它们通过统一的知识点 ID、正式评分版本和课程成员授权连接。
 
 ## What Changes
 
-- 新增五类题题库、组卷快照、限时作答、版本保存、幂等交卷与评分复核。
-- 新增课程论坛、相似帖提示、带来源的 AI 答疑草稿与教师发布。
-- 新增成绩册、知识点学情、Excel 导出和带证据的 HTML / PDF 诊断报告。
-- 新增知识点与先修关系校对、资源挂接、掌握度、复习路径与间隔提醒。
-- 新增答疑草稿、学情诊断、知识点抽取三项可启停技能，及成绩、测验统计、掌握度三个只读 MCP 工具。
+- E1 `quiz`：五类题题库、随机组卷与不可变试卷快照、带版本的自动保存、幂等交卷、客观题确定性评分与教师复核、题目统计、XLSX/DOCX 批量导入。
+- E3 `forum`：课程论坛、匿名、相似帖提示、带引用的 AI 答疑草稿与教师发布、未答复站内提醒。
+- E4 `gradebook`：权重成绩册、Excel 导出、知识点学情、可复核的诊断报告（HTML/PDF）、三个只读 MCP 工具。
+- E5 `knowledge`：知识点与先修关系的 AI 抽取与教师校对、资源关联、掌握度、受先修顺序约束的复习路径与间隔提醒。
+- 新增三项可启停技能（答疑草稿、学情诊断、知识点抽取）。
+
+## Non-goals
+
+- 不做自动作弊定性，不做 AI 最终判分，不做 AI 自动发布论坛回复、成绩或报告。
+- 不做手写答案的自动识别评分（手写图片只供教师人工批改）。
+- 不做邮件、日历、公告提醒：P0 的提醒是站内待办，E7 见 [add-classroom-experience](../add-classroom-experience/proposal.md)（本学期不交付）。
+- 不做完整的资料预览与笔记（E6）；资料引用只要求可回查到资料标识与片段。
+- 不处理旧版 XLS/DOC、PDF、扫描件的题库导入。
+- 不在本 change 内重复定义试卷图片识别建题（见 [exam-bank-agent](../exam-bank-agent/proposal.md)）与成绩发布站内通知（见 [ux-foundation](../ux-foundation/proposal.md)）；这两处与本 change 的 QZ-002、QZ-005、QZ-008、GRD-001 相互引用，不复制条目。
+- 判分与学情口径是工程约定：真实学生成绩未经教师确认前，不用于验证产品效果。
 
 ## Capabilities
 
 ### New Capabilities
 
-- `quiz`：E1 测验、题库、答案快照与确定性评分。
-- `forum`：E3 论坛治理和教师审核的 AI 答疑。
-- `gradebook`：E4 成绩、统计、报告与只读数据工具。
-- `knowledge`：E5 知识图谱、掌握度和复习计划。
+- `quiz`：E1 测验、题库、试卷快照、评分与统计（QZ-001 至 QZ-008）。
+- `forum`：E3 论坛治理与教师审核的 AI 答疑（FRM-001 至 FRM-004）。
+- `gradebook`：E4 成绩、学情、诊断报告与只读数据工具（GRD-001 至 GRD-005）。
+- `knowledge`：E5 知识图谱、掌握度与复习计划（KNO-001 至 KNO-004）。
 
 ### Modified Capabilities
 
-无既有生效规约。底座的授权、AI 和审计约束作为共同前置，不在此复制或削弱。
+无。依赖的授权、审计和异步任务模式由 [establish-course-foundation](../establish-course-foundation/proposal.md) 定义，本 change 不复制也不削弱。
 
 ## Impact
 
-李非凡主责 E1 / E4，陈志康主责 E3 / E5，彼此交叉验收。共享知识点、成绩事件与引用契约见 [架构与数据契约](../../../docs/architecture-and-contracts.md)。验收编号为 AC-Q、AC-FR、AC-G、AC-K 系列。
-
-## Dependencies And Non Goals
-
-依赖底座身份、资料检索、模型网关、任务和审计。P0 提醒采用持久化站内待办，不依赖 E7 邮件 / 日历；资料引用可回查，不依赖完整 E6 预览。不做自动作弊定性、AI 最终判分或 AI 自动公开发布。
-
-判分和学情口径是待评审的工程草案；教师确认前不使用真实学生成绩验证产品效果。
+- 代码：`backend/core/` 的 `quiz_*`、`question_import.py`、`forum_*`、`gradebook_*`、`learning_*`、`diagnostic_*`、`graph_*`、`review_*`、`data_mcp.py`，前端 `QuizWorkspace.vue`、`ForumWorkspace.vue`、`GradebookWorkspace.vue`、`LearningWorkspace.vue`、`DiagnosticWorkspace.vue`、`GraphWorkspace.vue`、`ReviewWorkspace.vue`。
+- 接口：[docs/api.md](../../../docs/api.md) 中 `quizzes`、`questions`、`quiz-attempts`、`forum`、`grade-*`、`gradebook`、`learning`、`diagnostic-*`、`graph`、`review-*`、`mcp/course-data`。
+- 数据：迁移 0010（论坛）、0011（测验）、0012（成绩册）、0013（知识图谱）、0014（复习计划）、0015（诊断报告）、0025（批量导入）；见 design.md 迁移计划。
+- 后台：`forum-worker` 的每分钟扫描承担到点交卷、论坛提醒、复习任务、诊断报告和图谱抽取恢复。
+- 分工与验收：E1/E4 由李非凡实现，E3/E5 由陈志康实现，互相交叉验收；交叉验收尚未执行，见 tasks.md 第 5 节。
+- 风险：成绩与掌握度的口径错误会影响多处展示；以同一服务函数计算并在 KNO-003 要求成绩页与图谱一致来控制。

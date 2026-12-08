@@ -1,38 +1,42 @@
 # 接入与验证课程底座
 
-状态：提议中，待评审；优先级：P0；实现：未开始。
-
-> 2026-11-16本轮范围：用户将公网改为附加项，本地交付先行；容量/RPO/RTO/保留期未确定。见 [范围决定](../../../docs/delivery-scope.md)。下列完整课程Requirement保留，未执行不标通过，本轮本地交付不等待公网资源。
-
 ## Why
 
-课程要求 CampusClaw 路线保留讲义、助手和作业三条主路径，以及五项 AI 产品能力、班级隔离与公网部署。初步设计计划复用课堂底座，但当前仓库没有底座源码；必须先把复用假设写成集成与验收契约，不能只实现扩展页面。
+任课教师和学生需要一个按班级隔离的教学平台：教师上传讲义、配置助手、发布作业，学生在本班范围内检索、提问、交作业并看到批改。课程要求保留讲义、助手、作业三条主路径和五项 AI 能力（模型调用、RAG、智能体、技能、MCP），并要求有安全、审计、可重复部署的证据。
+
+底座来自个人项目 v0.1.0（见 [基线记录](../../../docs/history/baseline-v0.1.0.md)）。如果不把"复用"写成逐条可判定的契约，后续测验、论坛、成绩册等模块会建在未验证的权限与异步任务之上。
 
 ## What Changes
 
-- 识别底座版本、许可、课程与班级关系和已有接口，接入身份与成员权限。
-- 保留教师/学生主路径、原有三项技能、任务取消与失败恢复。
-- 建立 RAG、智能体、技能、MCP 与模型调用的安全和审计约束。
-- 定义干净环境部署、性能、安全及备份恢复的交付证据。
+- 逐条核对并补强身份与班级成员授权、讲义入库与带来源检索、助手配置与对话、作业批改与错题闭环（`course-core`）。
+- 约束模型网关、RAG、可取消智能体、技能、MCP 确认和技能运行监控（`ai-platform`）。
+- 约束文件与富文本安全、审计字段、注入/XSS/CSRF 反例、HTTPS 部署、性能与恢复证据、CI 门禁和容器交付（`delivery-security`）。
+- 新增异步三判据（停消费者、恢复、重复投递）、审计七列、CI 门禁与容器交付四组此前未写入规约的要求。
+
+## Non-goals
+
+- 不重写课堂底座，也不引入第二套身份或权限系统。
+- 不做测验、论坛、成绩册、知识图谱（见 [add-core-teaching-loop](../add-core-teaching-loop/proposal.md)）。
+- 不做签到、阅读笔记、公告日历（见 [add-classroom-experience](../add-classroom-experience/proposal.md)，本学期不交付）。
+- 不迁移无授权的真实教学数据；不接入校园统一认证、支付或其他校园运营功能。
+- 不承诺本 change 内冻结并发容量、RPO/RTO；公网部署作为附加项单独记录状态（见 DLV-001、DLV-002 与 tasks.md）。
 
 ## Capabilities
 
 ### New Capabilities
 
-- `course-core`：登录、课程成员、讲义、助手配置和作业错题闭环。
-- `ai-platform`：模型网关、RAG、可取消智能体、技能与 MCP 约束。
-- `delivery-security`：跨课程防护、文件安全、审计及公网可重复交付。
+- `course-core`：登录、课程成员、讲义、助手配置、作业错题闭环、异步任务三判据。
+- `ai-platform`：模型网关、RAG、可取消智能体、技能启停、MCP 确认、技能运行监控、私有解题引导。
+- `delivery-security`：班级隔离、文件与富文本安全、审计、反例回归、HTTPS、性能与恢复、CI 门禁、容器交付。
 
 ### Modified Capabilities
 
-无。仓库尚无生效规约；这里新增的是集成目标，不表示重做课堂底座。
+无。仓库的 `openspec/specs/` 还没有生效规约，以上均为新增。后续 change 对本 change 行为的修改以引用方式记录（例如 [homework-review](../homework-review/proposal.md) 补充作业预览与授权）。
 
 ## Impact
 
-- 下游依赖：P0 和 P1 所有模块。
-- 共同负责，具体实现任务需指定一位主责，另一位交叉验收。
-- 证据：验收计划 AC-F01–AC-F04、AC-A01–AC-A05、AC-S01–AC-S03、AC-D01–AC-D02。
-
-## Dependencies And Non Goals
-
-底座源码与许可、运行环境、模型与检索配置待确认。若只拿到前端演示，必须标记集成阻塞或评审补建方案，不把演示当成可验收底座。不迁移无授权教学数据，不引入额外校园运营功能。
+- 代码：`backend/core/` 的认证、课程、资料索引、助手、作业、审计与 MCP 模块；`backend/campus/settings.py`；`docker-compose.yml`、`deploy/`、`.github/workflows/baseline.yml`、`scripts/`。
+- 接口：[docs/api.md](../../../docs/api.md) 中认证、课程、资料、作业、助手、`/api/agent/*`、`/api/courses/<id>/audit-events/`。
+- 数据：迁移 0001–0009（底座与审计）、0016–0018（课程助手配置、索引任务、作业 AI 任务）、0019–0024（技能监控、确认、耗时、持续告警）、0033–0034（提交异步受理）；见 design.md 迁移计划。
+- 下游：add-core-teaching-loop 与所有后续 change 依赖本 change 的授权链和任务模式。
+- 风险：后端镜像为单阶段、以 root 运行；CI 从未在远端成功运行；公网部署未做。详见 design.md「Risks / Trade-offs」，对应任务在 tasks.md 保持未勾选。

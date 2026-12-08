@@ -1,27 +1,137 @@
-## 1. 规约与契约
+# 任务清单
 
-- [ ] 1.1 双方评审 P0 需求、失败路径及课程底座依赖。
-- [ ] 1.2 确认知识点 ID、引用、作答版本、评分事件、权重与掌握度口径。
-- [ ] 1.3 确认五类题评分规则、手写图片限制、测验取分与报告复核策略。
+勾选规则：`[x]` 表示仓库里有对应的测试文件或证据报告（行尾 `evidence:`）；需要队友独立验收或缺测试的任务保持 `[ ]` 并写明原因。后端测试前先执行 `python scripts/setup_local.py && docker compose up -d --wait db`。实现者自测与队友独立验收分开记录，独立验收（5.3）尚未执行。
 
-## 2. 李非凡负责的实现与自测
+## 1. E1 测验与题库（quiz）
 
-- [x] 2.1 完成 E1 题库、随机组卷、五类题与公式展示、试卷快照（Codex 本地实现/自测，独立验收待执行）。
-- [x] 2.2 完成版本保存、限时、次数、幂等交卷与交卷后只读（证据见 docs/quiz-delivery.md）。
-- [x] 2.3 完成客观题判分、简答 AI 建议、教师复核与题目统计（真实模型与账号验证；不声称手写识别已实现）。
-- [x] 2.4 完成 E4 权重成绩册、Excel、个人及班级学情、HTML / PDF 报告（本地自测见 docs/gradebook-delivery.md、docs/learning-mcp-delivery.md、docs/diagnostic-delivery.md；诊断真实模型反例已修订并保留版本，独立人工验收待执行）。
-- [x] 2.5 完成成绩、测验统计与掌握度只读 MCP 工具并自测权限（官方 MCP SDK/真实账号验证，见 docs/learning-mcp-delivery.md；独立验收待执行）。
+- [x] 1.1 QZ-001 五类题与知识点题库：非法题目 400、学生访问题库 403、手写图片授权
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_quiz --noinput`
+  - verify: `cd frontend && npm test -- tests/quiz.test.ts`
+  - evidence: backend/core/test_quiz.py, frontend/tests/quiz.test.ts
+- [x] 1.2 QZ-002 随机组卷与快照：题库修改不影响快照、题量不足 400、随机规则设分
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_quiz --noinput`
+  - evidence: backend/core/test_quiz.py, reports/review-02.md
+- [ ] 1.3 QZ-002 补测试：开放前、关闭后、次数用尽开考返回 409（代码已有判断，`test_quiz` 无对应用例）
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_quiz --noinput`
+  - 原因：缺用例
+- [x] 1.4 QZ-003 版本化保存：刷新恢复、旧版本/同键异内容/过期均 409
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_quiz --noinput`
+  - verify: `cd frontend && npm test -- tests/quizAttempt.test.ts`
+  - evidence: backend/core/test_quiz.py, frontend/tests/quizAttempt.test.ts
+- [x] 1.5 QZ-004 幂等交卷与服务端截止：并发开考与并发交卷、到点自动交卷、关闭测验
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_quiz --noinput`
+  - evidence: backend/core/test_quiz.py, reports/risk-concurrency.md
+- [x] 1.6 QZ-005 确定性评分与复核：五类题规则、复核权限与过期版本、AI 建议只对教师可见、失败不写分
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_quiz core.test_quiz_ai --noinput`
+  - verify: `cd frontend && npm test -- tests/batchQuizReview.test.ts tests/questionComparison.test.ts`
+  - evidence: backend/core/test_quiz_ai.py, reports/review-batch-quiz-review.md
+- [x] 1.7 QZ-006 发布与可见性：待复核时发布 409、公布时间前不含答案、他人答卷 403
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_quiz --noinput`
+  - evidence: backend/core/test_quiz.py
+- [x] 1.8 QZ-007 题目统计：8 人固定夹具、小样本为 null、学生 403
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_quiz --noinput`
+  - evidence: backend/core/test_quiz.py
+- [x] 1.9 QZ-008 批量导入：XLSX/DOCX 往返、错误行整批阻止、幂等回执、不受支持内容、学生 403
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_question_import --noinput`
+  - evidence: backend/core/test_question_import.py, reports/mvp-completion-audit-20261116.md
 
-## 3. 陈志康负责的实现与自测
+## 2. E3 论坛（forum）
 
-- [x] 3.1 完成 E3 发帖回复、匿名、置顶精华、相似帖提示与未答复提醒（Codex 本地实现/自测，独立验收待执行）。
-- [x] 3.2 完成答疑草稿技能、来源回查、教师确认发布和未命中处理（真实模型/账号证据见 docs/forum-delivery.md）。
-- [x] 3.3 完成 E5 知识点抽取技能、教师校对、先修无环校验和资源挂接（Codex 本地实现/自测，真实模型与账号见 docs/graph-delivery.md；独立验收待执行）。
-- [x] 3.4 完成掌握度展示、复习路径智能体、计划与站内间隔提醒（本地实现与自测，见 docs/review-path-delivery.md；不代表成员独立验收）。
+- [x] 2.1 FRM-001 匿名与治理：同学只见"匿名同学"、教师见真实作者、越权 403/400
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_forum --noinput`
+  - verify: `cd frontend && npm test -- tests/forum.test.ts`
+  - evidence: backend/core/test_forum.py, frontend/tests/forum.test.ts
+- [x] 2.2 FRM-002 相似帖：只在本班检索、失败降级仍可发帖
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_forum --noinput`
+  - evidence: backend/core/test_forum.py
+- [x] 2.3 FRM-003 答疑草稿：停用 409、无依据不调模型、教师确认发布 201/200、来源变化 409、失败分类
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_forum --noinput`
+  - evidence: backend/core/test_forum.py, reports/forum-diagnostics.md, reports/x02.md
+- [x] 2.4 FRM-004 未答复提醒：扫描去重、答复后关闭、学生 403、单项扫描失败不影响其他
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_forum core.test_scheduled_tasks --noinput`
+  - evidence: backend/core/test_forum.py, backend/core/test_scheduled_tasks.py, reports/review-01.md
 
-## 4. 联调与交叉验收
+## 3. E4 成绩册与学情（gradebook）
 
-- [ ] 4.1 联调测验 → 正式评分 → 成绩册 → 掌握度 → 复习路径。
-- [ ] 4.2 注入并发保存、重复交卷、晚到任务、模型失败、权限攻击和数据缺失。
-- [ ] 4.3 陈志康独立执行 AC-Q / AC-G，李非凡独立执行 AC-FR / AC-K。
-- [ ] 4.4 完成公网复验、证据脱敏与个人贡献记录，通过后合并生效规约再归档。
+- [x] 3.1 GRD-001 成绩汇总：77.00 例、非法策略、缺分与待复核、来源变化使快照失效、满分变化
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_gradebook --noinput`
+  - verify: `cd frontend && npm test -- tests/gradebook.test.ts`
+  - evidence: backend/core/test_gradebook.py, reports/x01.md
+- [x] 3.2 GRD-002 发布与 Excel 导出：无公式节点、学生 403、学生只读自己的行
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_gradebook --noinput`
+  - evidence: backend/core/test_gradebook.py
+- [x] 3.3 GRD-003 学情口径：未知不记零、未发布旁路 403、窗口与时区、非法输入 400
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_learning --noinput`
+  - verify: `cd frontend && npm test -- tests/learning.test.ts tests/learning-summary.test.ts`
+  - evidence: backend/core/test_learning.py
+- [x] 3.4 GRD-004 诊断报告：复核发布、同哈希 HTML/PDF、撤回、无证据不调模型、迟到/停用/撤权、不泄露答案键
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_diagnostic --noinput`
+  - verify: `cd frontend && npm test -- tests/diagnostic.test.ts`
+  - evidence: backend/core/test_diagnostic.py
+- [x] 3.5 GRD-005 只读 MCP 数据工具：三工具与页面一致、缺令牌 401、越权与未开放字段被拒、通知不执行
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_data_mcp --noinput`
+  - evidence: backend/core/test_data_mcp.py
+
+## 4. E5 知识图谱与复习（knowledge）
+
+- [x] 4.1 KNO-001 抽取与校对：批准写入、环与来源失效 409、停用/失败/无依据/取消、学生 403
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_graph --noinput`
+  - verify: `cd frontend && npm test -- tests/graph.test.ts`
+  - evidence: backend/core/test_graph.py
+- [x] 4.2 KNO-002 稳定知识点与关联：重命名/停用保留 ID、跨课程 400/403
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_graph --noinput`
+  - evidence: backend/core/test_graph.py
+- [x] 4.3 KNO-003 掌握度与图谱一致：与学情逐字段相同、他人视图 403
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_graph core.test_learning --noinput`
+  - evidence: backend/core/test_graph.py
+- [x] 4.4 KNO-004 复习路径与提醒：先修顺序、模型越界、确认/重排/取消、依据变化、夏令时校验、他人 403
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_review --noinput`
+  - verify: `cd frontend && npm test -- tests/review.test.ts tests/reviewProgress.test.ts`
+  - evidence: backend/core/test_review.py
+
+## 5. 联调与交叉验收
+
+- [x] 5.1 联调测验、正式评分、成绩册、掌握度、复习路径（实现者本机，合成学生，记录已保留）
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_x01_command core.test_x02_command --noinput`
+  - evidence: reports/x01.md, reports/x02.md, reports/retained-chain.md
+- [ ] 5.2 注入并发保存、重复交卷、晚到任务、模型失败、权限攻击和数据缺失，整理为一份负例清单并逐项复跑
+  - verify: `docker compose run --rm --no-deps backend python manage.py test core --noinput`
+  - 原因：各项负例分散在 1–4 节的用例中，尚无汇总清单与一次完整复跑记录
+- [ ] 5.3 陈志康独立验收 E1/E4（QZ、GRD），李非凡独立验收 E3/E5（FRM、KNO），按 docs/acceptance.md 执行并用 docs/templates/acceptance-record.md 记录
+  - verify: `python scripts/setup_local.py && docker compose up -d --wait && make check`
+  - 原因：待队友验收
+- [ ] 5.4 公网复验与证据脱敏
+  - verify: `curl -fsSI https://<公网域名>/health/`
+  - 原因：依赖 [establish-course-foundation](../establish-course-foundation/tasks.md) 的 4.2
+
+## 6. 规约校验
+
+- [x] 6.1 `openspec validate add-core-teaching-loop --strict` 退出 0
+  - evidence: 本地执行退出码 0；CI 步骤见 .github/workflows/baseline.yml
+  - verify: `npx --yes --package=@fission-ai/openspec@1.15.0 openspec validate add-core-teaching-loop --strict --no-interactive`
+
+## 需求—任务覆盖表
+
+| Requirement | 任务 |
+| --- | --- |
+| QZ-001 | 1.1 |
+| QZ-002 | 1.2, 1.3 |
+| QZ-003 | 1.4 |
+| QZ-004 | 1.5 |
+| QZ-005 | 1.6 |
+| QZ-006 | 1.7 |
+| QZ-007 | 1.8 |
+| QZ-008 | 1.9 |
+| FRM-001 | 2.1 |
+| FRM-002 | 2.2 |
+| FRM-003 | 2.3 |
+| FRM-004 | 2.4 |
+| GRD-001 | 3.1, 5.1 |
+| GRD-002 | 3.2 |
+| GRD-003 | 3.3 |
+| GRD-004 | 3.4 |
+| GRD-005 | 3.5 |
+| KNO-001 | 4.1 |
+| KNO-002 | 4.2 |
+| KNO-003 | 4.3, 5.1 |
+| KNO-004 | 4.4, 5.1 |

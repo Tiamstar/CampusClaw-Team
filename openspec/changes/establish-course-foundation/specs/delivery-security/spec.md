@@ -1,100 +1,187 @@
 # 安全与交付
 
+## Purpose
+
+约束 CampusClaw 的安全控制和可交付性：班级与对象级隔离、文件与富文本安全、操作审计字段、SQL/XSS/CSRF 反例回归，以及从干净环境启动、HTTPS、性能与恢复演练、CI 门禁和容器交付。目标是让评审人用仓库中的命令和阈值判定"是否安全、能否重复部署、门禁是否真正拦截"，而不是依赖口头说明。
+
 ## ADDED Requirements
 
 ### Requirement: SEC-001 全链路隔离与最小权限
 
-系统 SHALL 在页面对应 API、文件下载、异步 worker、检索、导出、统计及 MCP 层执行课程/班级和对象级权限；学生仅访问自己的答案、成绩及私有学习记录。
+系统 SHALL 在 API、文件下载、异步 worker、检索、导出、统计和 MCP 各层执行课程与对象级权限，列表接口与按 ID 访问接口都 MUST 校验；学生 MUST 只能访问自己的答案、成绩和私有学习记录。
 
-#### Scenario: 资源标识替换攻击
-- **WHEN** 课程 B 成员替换课程 A 的题目、文件、帖子、报告、任务或工具参数 ID
-- **THEN** 所有入口均拒绝，列表、计数、下载链接与错误信息不泄露课程 A 内容
+#### Scenario: 他班成员替换资源标识
+- **GIVEN** 课程 A 的作业提交文件、索引任务、成绩册和提交任务
+- **WHEN** 课程 B 成员以这些 ID 请求对应接口
+- **THEN** 文件下载、成绩册和成员列表返回 403，索引任务和提交任务返回 404，响应体与计数中不含课程 A 的内容
 
 #### Scenario: 同班学生横向越权
-- **WHEN** S_A2 查询 S_A1 的答案、未公开成绩、笔记或学习路径
-- **THEN** 被拒绝；班级分析仅教师可见，学生不获得可识别同学的明细
+- **WHEN** 同班学生 S_A2 下载 S_A1 的提交附件、查询 S_A1 的提交任务、读取成绩册或他人的复习计划
+- **THEN** 附件与复习计划返回 403，提交任务返回 404，成绩册只含自己的已发布行
+
+#### Scenario: 权限在后台执行时重新校验
+- **WHEN** 教师在任务入队后、worker 执行前被移出课程
+- **THEN** worker 不调用模型也不写结果，任务状态为 failed
 
 ### Requirement: SEC-002 文件与富文本安全
 
-系统 SHALL 校验上传文件类型、大小和归属，隔离执行文档转换并清理临时文件，对帖子、笔记、公式和报告输出执行安全处理；允许的文件上限在接入评审时冻结。
+系统 SHALL 在上传时校验扩展名白名单、大小和归属，预览输出 MUST 转义，解析任务 MUST 有总时限，富文本渲染 MUST 去除可执行脚本。扩展名白名单：doc、docx、pdf、zip、xls、xlsx、ppt、pptx、txt、md、csv、png、jpg、jpeg、webp；单文件 1 字节至 50 MB；作业提交最多 10 个附件、合计不超过 50 MB、文字不超过 50000 字。
 
-#### Scenario: 合法文件和受限下载
-- **WHEN** 用户上传符合约定的自制资料或手写答案图片
-- **THEN** 文件绑定课程及所有者，只有授权用户可下载，转换使用受限任务执行
+#### Scenario: 合法上传与受限下载
+- **WHEN** 教师上传白名单内的讲义，学生提交白名单内的作业附件
+- **THEN** 文件记录绑定课程与上传者；本班成员可下载讲义；作业附件仅本人与任课教师可下载
 
-#### Scenario: 恶意输入
-- **WHEN** 上传超限文件、伪造类型、脚本富文本或触发转换超时
-- **THEN** 拒绝或安全终止处理，不执行脚本或暴露服务器文件，记录可核对的失败状态
+#### Scenario: 非法文件
+- **WHEN** 上传扩展名为 `.exe` 的文件，或超过大小上限的文件，或空文件
+- **THEN** 返回 400 且不创建文件记录
+
+#### Scenario: 预览不执行内容
+- **GIVEN** 内容为 `<script>alert(1)</script>` 的 `.txt` 与同样文字的 `.docx`
+- **WHEN** 成员请求预览
+- **THEN** 响应含 `&lt;script&gt;` 而不含 `<script>`；`.zip` 预览返回 415，损坏的 pdf/docx 返回 422
+
+#### Scenario: 解析超时
+- **WHEN** 索引任务的解析耗时超过总时限
+- **THEN** 任务状态为 failed，`error_code` 为 `timeout`，不写入任何片段
+
+#### Scenario: 前端富文本渲染
+- **WHEN** 论坛帖子、助手输出或题干含 `<script>`、`<iframe>`、`onerror` 属性或 `javascript:` 链接
+- **THEN** 渲染结果的 DOM 中不存在这些可执行节点，代码块按原文显示，数学公式正常渲染
 
 ### Requirement: SEC-003 关键操作审计与隐私
 
-系统 SHALL 记录权限拒绝、配置修改、发布、评分变更、AI 与工具调用的操作者、课程、对象、动作、时间和请求 ID；评分改动另存旧值、新值和原因，日志及验收证据须脱敏。
+系统 SHALL 为每个 `/api/` 请求（包括 401、403、404 的被拒请求）写入一条审计记录，业务动作另写审计；审计 MUST 包含七项信息：操作人（`actor_id`）、时间（`created_at`）、类型（`action`）、对象（`object_ref`）、结果状态（`status`）、技能标识（`skill_id`）、用量与耗时（`tokens`、`duration_ms`）；并含 `request_id`。审计 MUST NOT 保存请求体、密码、令牌或模型正文。评分改动 MUST 另存旧值之外的修订记录（修订号、分数、操作人、原因、来源草稿）。
 
-#### Scenario: 从演示请求追查操作者与任务
-- **WHEN** 账号成功登录并提交需后台处理的作业
-- **THEN** 成功登录审计记录真实账号 ID，异步终态可用原受理请求号回查，并保留对象、结果和实测处理耗时
-- **AND** 匿名错误密码尝试不归因给被输入的账号，不记录邮箱或密码
+#### Scenario: 七项信息齐备
+- **WHEN** 学生登录后提交作业，worker 处理该提交，随后一次模型调用完成
+- **THEN** 登录与提交请求各有一条审计，含 `actor_id`、`created_at`、`action`、`object_ref`、`status`、`duration_ms`；`submission.process` 行的 `request_id` 等于受理响应的 `X-Request-ID`
+- **AND** `model.call` 行含 `skill_id` 与 `tokens`（用量缺失时为 NULL，不为 0），非技能请求的 `skill_id` 为空
+
+#### Scenario: 被拒请求同样记录
+- **WHEN** 匿名请求受保护接口（401），或教师账号被降为学生后创建作业（403）
+- **THEN** 各有一条审计：401 的 `actor_id` 为 NULL，403 的 `actor_id` 为该用户；记录中不含请求体内容
+
+#### Scenario: 匿名登录失败不归因
+- **WHEN** 有人用某账号邮箱和错误密码登录，随后该账号正确登录
+- **THEN** 错误尝试的 `actor_id` 为 NULL 且 `status` 为 400，不含邮箱或密码；成功登录的 `actor_id` 为真实账号
 
 #### Scenario: 从成绩追查来源
-- **WHEN** 教师修改分数后查询该变更的审计
-- **THEN** 可关联原始提交、模型建议和人工改动；普通学生不能读取管理审计
+- **WHEN** 教师修改某提交的分数后查询该版本的评分修订
+- **THEN** 修订记录含修订号、分数、操作教师、原因及来源草稿；普通学生请求课程审计接口返回 403
 
-#### Scenario: 敏感信息检查
-- **WHEN** 检查日志、报错、导出样本和仓库文件
-- **THEN** 不包含密钥、登录凭据或非必要个人信息，真实教学数据未经授权不进入公开仓库
+#### Scenario: 课程审计读取范围
+- **WHEN** 任课教师以 `limit=1` 读取课程审计并用 `next_before` 翻页，或传入 `limit=0`、`101`、非数字，或学生、被移出课程的教师读取
+- **THEN** 只返回本课程记录且不含邮箱与正文，翻页结果 ID 递减；非法 `limit` 返回 400；学生返回 403，非成员返回 404
 
-### Requirement: DLV-001 干净环境与公网交付
+### Requirement: SEC-004 SQL、XSS 与 CSRF 固定反例
 
-项目 SHALL 提供可执行的依赖、配置示例、迁移、夹具、启动和健康检查说明，在干净环境复现，并以 HTTPS 公网地址验证教师与学生主路径；真实服务和测试替身须明确区分。
+系统 SHALL 把 SQL 注入、XSS 和 CSRF 三类反例固化为可重复回归，并随 `make check` 运行；反例 MUST 区分 Bearer API 与 Cookie 会话。固定输入保存在 `apitest/cases/security-negative.json`。
 
-#### Scenario: 独立部署
-- **GIVEN** 验收人仅持有仓库、依赖条件及通过安全渠道配置的密钥
-- **WHEN** 从空库按提交中的命令部署
-- **THEN** 可迁移和载入测试账号，公网完成三条底座主路径及 P0 闭环，保留命令输出与提交号
+#### Scenario: SQL 字面值
+- **WHEN** 搜索参数为 `' OR 1=1 --`，或论坛搜索包含 `%`、`_`
+- **THEN** 返回空结果或仅匹配含相同字面值的记录，不扩大到其他课程或全部记录
 
-#### Scenario: 服务缺失或部署失败
-- **WHEN** 配置缺失、数据库不可用或仅能打开静态预览
-- **THEN** 健康检查明确失败或降级，验收标记阻塞/不通过，不视作部署完成
+#### Scenario: 后台 CSRF
+- **WHEN** 向 `/admin/login/` 提交 POST，分别不带令牌、令牌无效、Origin 不可信、令牌与同源均有效
+- **THEN** 前三者返回 403；最后一种通过 CSRF 校验
 
-#### Scenario: 专用HTTPS部署入口
-- **GIVEN** 独立项目、独立配置和数据卷，公网域名已指向专用服务器
-- **WHEN** 使用生产Compose覆盖启动HTTPS入口
-- **THEN** 仅边缘代理发布80/443，数据库、后端、MCP和测试邮箱不发布宿主端口；边缘代理覆盖客户端IP与协议头，后端仅在显式可信TLS代理模式识别HTTPS，Cookie安全标记、同源后台CSRF和流式响应可用
-- **AND** HTTP跳转HTTPS；健康检查在私有HTTP端口保留真实状态，不能用重定向当作就绪；独立配置生成不得复制或覆盖已有凭据
+#### Scenario: Cookie 不能授权 API 写入
+- **WHEN** 仅以 Cookie 携带 JWT 调用 API 写入接口
+- **THEN** 返回 401；同一请求改用 `Authorization: Bearer` 头时返回 201
 
-#### Scenario: 无公网依赖的HTTPS预演
-- **WHEN** 在无发布端口的内部网络和全新数据卷使用本地CA预演生产路由
-- **THEN** 客户端必须验证导出的本地根证书，记录登录、隔离、SSE、Cookie/CSRF和伪造代理头结果；不得将自签预演当成公网受信HTTPS、真实模型或成员独立验收
+#### Scenario: XSS 在页面渲染层验证
+- **WHEN** 打开保留的"安全反例"论坛帖子
+- **THEN** DOM 中无可执行 `script`、事件属性和 `javascript:` 链接，正常公式与代码文本保留
 
-### Requirement: DLV-002 性能安全与恢复证据
+### Requirement: DLV-001 HTTPS 与公网交付
 
-项目 SHALL 在验收前共同冻结性能环境、并发及响应目标、任务积压口径和恢复目标，提交实测报告、安全负例、备份恢复演练及独立验收结论，不以未测指标宣称达标。
+系统 SHALL 提供生产 Compose 覆盖与反向代理配置，使专用服务器仅由边缘代理发布 80/443，并能在公网 HTTPS 地址上完成教师与学生主路径；真实服务与测试替身 MUST 在记录中区分。在没有公网资源时，MUST 能用内部 CA 预演同一套路由。
+
+#### Scenario: 公网 HTTPS 部署
+- **GIVEN** 独立项目名、独立配置与数据卷，公网域名已指向专用服务器
+- **WHEN** 使用 `docker-compose.yml` 叠加 `deploy/compose.production.yml` 启动
+- **THEN** 宿主仅发布 80 与 443；HTTP 跳转 HTTPS；经公网地址完成登录、讲义检索、作业提交和一次助手对话
+- **AND** `COOKIE_SECURE=1`，Cookie 带 Secure 标记，后台 CSRF 在同源下可用，流式响应可用
+
+#### Scenario: 内部 CA 预演
+- **GIVEN** 无发布端口的内部网络与全新数据卷
+- **WHEN** 执行 `python scripts/rehearse_https.py`，客户端导入导出的本地根证书并校验证书
+- **THEN** 登录、课程隔离、SSE、Cookie/CSRF 与伪造代理头的各项检查全部通过，脚本退出码为 0
+
+#### Scenario: 伪造代理头
+- **WHEN** 请求带 `X-Forwarded-Proto: https` 但来自未受信代理
+- **THEN** 后端仍按 HTTP 处理并重定向，不关闭 HTTPS 跳转
+
+#### Scenario: 依赖缺失
+- **WHEN** 数据库不可用
+- **THEN** `/health/` 返回 503 且响应不含数据库内部错误文本；部署记录标为失败，不视为部署完成
+
+### Requirement: DLV-002 性能、安全与恢复证据
+
+系统 SHALL 在验收前冻结性能环境、并发与响应目标、任务积压口径和恢复目标，并提交实测报告、备份恢复演练和独立验收结论；未冻结的指标 MUST 标记为阻塞，不得以其他数据代替。
 
 #### Scenario: 已冻结指标的验证
-- **WHEN** 在约定环境运行负载、安全与恢复测试
-- **THEN** 保存版本、命令、样本、实际值和阈值比较，并证明恢复后已提交答案与成绩一致
+- **GIVEN** 目标值（并发数、P95、错误率、RPO、RTO）已记录在仓库文档中
+- **WHEN** 用 `scripts/benchmark.js` 执行 k6 压测并执行恢复演练
+- **THEN** 报告含版本、命令、样本数、实际值与阈值的逐项比较；恢复后已提交答案与成绩的行数与内容哈希与源库一致
 
-#### Scenario: 本地检索优化工程对照
-- **WHEN** 使用固定合成语料、固定查询历史和指定账号，在同机以相同脚本分别运行提交、查询、词法检索的20并发60秒对照
-- **THEN** 保留原始错误率、业务断言、吞吐与P95，以及提交201和幂等200计数，说明共享账号争锁、思考时间、后台干扰和真实模型未参与的限制
-- **AND** 检索索引变更通过备份恢复和独立迁移验证，保留未获收益的试验与真实SQL计划，不改变课程与ready权限边界；工程实测不代替团队冻结的最终容量指标
+#### Scenario: 目标尚未冻结
+- **WHEN** 并发容量、RPO 或 RTO 尚未写入仓库文档
+- **THEN** 对应验收项标记阻塞，报告不给出"达标"结论
 
-#### Scenario: 关键指标未确认
-- **WHEN** 性能或恢复目标尚未冻结，或缺少实测证据
-- **THEN** 对应验收项标记阻塞，不能仅凭服务可运行给出最终通过
+#### Scenario: 检索优化前后对照
+- **GIVEN** 固定随机种子的合成语料、固定查询与固定账号
+- **WHEN** 在同一机器以同一脚本，分别在优化前后执行提交、查询、词法检索各 20 个虚拟用户、60 秒的压测
+- **THEN** 每组错误率低于 1%，业务断言通过率高于 99%，并记录吞吐、P95，提交 201 与幂等重放 200 的计数
+- **AND** 优化后的 `EXPLAIN ANALYZE` 显示使用 `ready_chunk_text_trgm`；课程与 ready 约束不变，仍无跨课程命中
 
-#### Scenario: 本地完整备份与隔离恢复观察
-- **WHEN** 显式指定仓库外的新私有目录执行恢复演练
-- **THEN** 使用同一只读数据库快照生成逐表摘要和备份，保留媒体归档，在无发布端口的独立内部网络恢复至新数据库，不覆盖源数据库、附件或配置
-- **AND** 比较所有表的行数及内容哈希、所有媒体文件的字节哈希，检查文件字段引用和恢复序列；差异、缺失文件或备份目录复用应失败，备份和失败证据保留且不自动公开
-- **AND** 记录备份、恢复校验耗时及镜像版本；本地观察不代替共同冻结的RPO/RTO、独立验收或公网故障切换
+#### Scenario: 隔离恢复演练
+- **WHEN** 指定仓库外新建的私有目录执行 `scripts/rehearse_recovery.py`
+- **THEN** 同一只读快照生成逐表行数与内容哈希，备份恢复到无发布端口的独立网络中的新数据库，不覆盖源库、附件与配置
+- **AND** 所有表的行数与内容哈希、所有媒体文件的字节哈希、文件字段引用、序列均一致；任何差异、缺失文件或备份目录复用使脚本非零退出
 
-#### Scenario: 显式选择生产备份来源
-- **WHEN** 为独立生产Compose项目执行完整备份恢复，指定项目、环境文件及配置合并顺序
-- **THEN** 来源db/backend必须均为同一项目运行中的常规服务，后端数据库配置与该共享网络db相符；自定义配置缺少项目、混用项目、one-off、停止服务、外部数据库或配置不符在导出快照前拒绝
-- **AND** 保留项目/容器与镜像身份、恢复结果和私有失败记录，不打印环境凭据，不读取另一项目媒体，不因隐式COMPOSE环境变量选择错误教学库；默认本地调用继续可用
+#### Scenario: 生产备份来源选择错误
+- **WHEN** 对生产 Compose 项目执行恢复演练，但未指定项目、混用项目、选中一次性容器或已停止的服务、数据库为外部库，或后端数据库配置与共享网络中的 `db` 不符
+- **THEN** 在导出快照之前拒绝并退出非零，不打印环境凭据
 
-#### Scenario: 固定SQL、XSS与CSRF反例
-- **WHEN** 在明确授权的本地合成课程执行固定安全反例
-- **THEN** 保留正常查询与SQL字面值对照、后台CSRF缺失/无效/异源拒绝及同源正常对照，区别Bearer API与Cookie会话，不修改正式成绩
-- **AND** XSS以实际页面渲染验证正常公式/代码保留且脚本与事件不执行，HTTP存储结果不替代浏览器结论；记录输入、命令、状态与边界，数据保留且证据不含凭据，自动结果不替代成员交叉验收
+### Requirement: DLV-003 CI 门禁与分支保护
+
+系统 SHALL 把功能检查、安全检查和规约校验挂入 CI 并保护 main 分支：`make check`、`make check-security`、`openspec validate --all --strict --no-interactive` 与镜像构建 MUST 在 push 到 main 与 pull request 时执行，任一步失败 MUST 使作业失败；main 分支 MUST 要求该检查通过后才能合入。
+
+#### Scenario: 门禁步骤与顺序
+- **WHEN** 向 main 发起 pull request 或推送
+- **THEN** `.github/workflows/baseline.yml` 依次执行 `make check`、`make check-security`、`openspec validate --all --strict --no-interactive` 与镜像构建，任一命令退出非零则作业失败
+
+#### Scenario: 先红后绿
+- **GIVEN** 一处故意引入的缺陷（改坏位置已记录）
+- **WHEN** 运行 `make check`
+- **THEN** 退出码非零；修复后退出码为 0；记录含改坏位置、红屏退出码、修复提交号和绿屏退出码
+
+#### Scenario: 安全门禁阈值
+- **WHEN** 运行 `make check-security`
+- **THEN** Gitleaks 对历史与工作区均无命中；四个组件的 `requirements.lock` 经 `pip_audit` 无已知漏洞；`npm audit --audit-level=high` 退出 0
+
+#### Scenario: 分支保护
+- **WHEN** 查询 GitHub 上 main 的保护规则
+- **THEN** 必需状态检查包含 baseline 工作流的 `check` 作业，直接向 main 推送被拒绝
+
+### Requirement: DLV-004 容器交付
+
+系统 SHALL 以 Docker Compose 一键启动全部服务并提供健康检查；镜像 MUST NOT 含密钥；前端镜像 MUST 为多阶段构建且只含静态产物；后端镜像 SHOULD 采用多阶段构建并以非 root 用户运行。
+
+#### Scenario: 干净检出启动
+- **GIVEN** 全新检出的仓库与 Docker
+- **WHEN** 执行 `python scripts/setup_local.py && docker compose up -d --wait`
+- **THEN** 命令退出 0，带健康检查的服务全部 healthy，`curl -fsS http://localhost:5174/health/` 返回 `{"status": "ok", "database": "ok"}`
+
+#### Scenario: 镜像不含密钥
+- **WHEN** 检查构建出的 backend 与 frontend 镜像的环境变量和文件
+- **THEN** `docker image inspect` 的 `Config.Env` 中不含 `SECRET`、`PASSWORD`、`API_KEY`、`TOKEN` 项，镜像内不存在 `.env` 文件
+
+#### Scenario: 缺少必需配置时拒绝启动
+- **WHEN** 未执行 `setup_local.py`（没有 `.env`）就执行 `docker compose up`
+- **THEN** Compose 因必需变量缺失报错退出，不使用空密钥启动
+
+#### Scenario: 运行身份
+- **WHEN** 在后端镜像内执行 `id -u`
+- **THEN** 输出不为 0

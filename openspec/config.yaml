@@ -1,26 +1,30 @@
 schema: spec-driven
 
 context: |
-  项目为 CampusClaw 2.0 智能测验、课程答疑与学情分析扩展平台。
-  当前已导入个人项目 v0.1.0 基础版；完整课程底座与 P0 扩展仍待实现和独立验收。
-  课程底座计划复用，但讲义、助手、作业主路径和五项 AI 能力仍须验收。
-  P0 新增为 E1 测验、E3 论坛、E4 成绩册、E5 知识图谱。
-  P1 为 E2 互动、E6 预览笔记、E7 通知日程，可按进度裁剪。
-  规划技术栈为 Vue 3、TypeScript、Django、DRF、PostgreSQL；底座来源固定为 zhaosimuyunyu/new-campus-claw 提交 5fb4aa7，详见 docs/baseline-v0.1.0.md。
-  成员为李非凡和陈志康，负责自身功能线并交叉验收对方的实现。
-  AI 仅生成建议和草稿；成绩、权限与发布由确定性逻辑和授权用户控制。
-  所有资源按真实课程/班级成员关系授权；模型密钥只在服务端。
-  文档使用中文，Requirement 使用 SHALL，Scenario 使用 GIVEN/WHEN/THEN。
+  CampusClaw 2.0 是高校课程的测验、答疑、成绩与学情平台。技术栈：Vue 3 与 TypeScript、Django 与 DRF、PostgreSQL（pgvector）、Docker Compose。
+  基座来自个人项目 v0.1.0 的固定提交 5fb4aa7，来源与取舍见 docs/history/baseline-v0.1.0.md。
+  用户角色：教师（管理班级内的讲义、助手、题库、作业、成绩与审计）和学生（本班检索、提问、作答、看成绩与错题）。
+  扩展能力编号：E1 测验与题库、E2 课堂互动、E3 论坛、E4 成绩册与学情、E5 知识图谱与复习、E6 完整预览与笔记、E7 统一通知与日程。
+  E1、E3、E4、E5 已实现；E2、E6、E7 本学期不交付（add-classroom-experience 保持活动状态且任务全部未勾选，E7 中只有成绩通知由 ux-foundation 的 UX-025 提供）。
+  变更清单见 openspec/changes/，已验收并归档的规约合并进 openspec/specs/，归档规则见 openspec/specs/README.md。
+  成员：陈志康、李非凡，两人兼任规约撰写者、开发者与验收者；作者不得验收自己的实现，验收由另一名成员按 docs/acceptance.md 执行。
+  Harness（让 AI 与新成员按团队习惯工作的规则文件，随 PR 评审）：根 AGENTS.md、backend/AGENTS.md、frontend/AGENTS.md、CONTRIBUTING.md、.github/PULL_REQUEST_TEMPLATE.md 与本文件；仓库没有 .cursor/rules。
+  约束：AI 只生成建议和草稿，成绩、权限与发布由确定性代码和授权用户控制；班级隔离在服务端数据访问层实现，列表与按 ID 访问都校验课程成员资格；模型密钥只在服务端。
+  检查命令：make check、make check-security、npx --yes --package=@fission-ai/openspec@1.15.0 openspec validate --all --strict --no-interactive。
+  文档使用中文；Requirement 使用 SHALL 或 MUST；Scenario 使用 GIVEN / WHEN / THEN。
 
 rules:
   proposal:
-    - 写明课程要求或选题来源、范围、不做事项、依赖、风险和待确认决策。
-    - 明确当前为提议状态，不宣称已实现、已上线或已验收。
+    - "Why 第一句说清用户与痛点，再写动因；What Changes 写具体改动；Non-goals 单独成节并写全；Capabilities 的目录名与 specs/ 下一致；Impact 写代码、接口、数据、文档和风险。"
+    - "proposal 不写“已实现”“未开始”之类的状态，状态只写在 tasks.md 的勾选与 evidence 里；本学期不交付的范围要明确写出。"
   specs:
-    - 每项 Requirement 包含稳定编号、操作者、可观察行为和边界。
-    - 每项 Requirement 至少有一个四级 Scenario，补充权限或失败路径。
-    - 不用模型声称完成代替测试、日志、数据和独立验收证据。
+    - "spec.md 以 Purpose 开头（至少 50 字，说明解决什么问题；归档后合并为长期规约时必需），再写 ADDED Requirements。"
+    - "Requirement 名称为“ID 中文名”，正文用 SHALL 或 MUST；每条至少一个 #### Scenario，用 GIVEN / WHEN / THEN，并含权限或失败路径（403、404、400、409、依赖失败、回滚）。"
+    - "只看这份文件就能判定通过或不通过；阈值写在断言里，运行记录、夹具数值和实验叙述放进 reports/。"
+    - "跨 change 重复的规则只保留一处，另一处写引用。"
   design:
-    - 区分既有底座假设与本组新增设计，记录一致性和权限检查位置。
+    - "包含 Context、Goals / Non-Goals（非目标引用 proposal）、Decisions、Risks / Trade-offs、Migration Plan、Open Questions；每个决定写原因和备选方案。"
+    - "班级隔离写明在服务端校验，列表与按 ID 访问都校验；涉及上传或异步时写清事务边界与幂等键；写之前对照代码核实。"
   tasks:
-    - 使用未勾选任务，覆盖实现、自测、失败路径与交叉验收。
+    - "分节清单，每条带 Requirement ID 和 verify: 行（可实际执行的命令）；每条 Requirement 至少被一条任务覆盖，文末附需求—任务覆盖表；最后一节为 openspec validate --strict。"
+    - "只有 verify 跑过且 evidence: 能指到测试文件或报告时才写 [x]；缺测试写“补测试”任务并保持 [ ]；需要队友验收的任务保持 [ ] 并写“待队友验收”。"
