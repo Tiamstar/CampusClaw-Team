@@ -112,7 +112,7 @@ class GraphTests(TestCase):
         foreign=KnowledgePoint.objects.create(course=self.other,name='secret')
         r=self.tc.post(self.base+'resources/',{'point_id':foreign.id,'material_id':self.material.id,'reason':'bad','expected_revision':1},format='json')
         self.assertEqual(r.status_code,400)
-        self.assertEqual(self.sc.get(f'/api/graph/points/{foreign.id}/resources/').status_code,403)
+        self.assertEqual(self.sc.get(f'/api/graph/points/{foreign.id}/resources/').status_code,404)  # 他班知识点对非成员与不存在一致
         data=self.sc.get(f'/api/graph/points/{point.id}/resources/').data
         self.assertEqual(data['questions'],[]);self.assertEqual(data['materials'][0]['id'],self.material.id)
 
@@ -156,7 +156,7 @@ class GraphTests(TestCase):
             return self.proposal,'late-model'
         with patch('core.graph_views.generate',side_effect=revoke):
             response=self.tc.post(self.base+'candidates/',{'material_ids':[self.material.id]},format='json')
-        self.assertEqual(response.status_code,403)
+        self.assertEqual(response.status_code,404)  # 撤权后不再是课程成员
         self.assertNotIn(self.sources[0]['excerpt'],str(response.data))
         self.assertEqual(GraphCandidate.objects.get().status,'failed')
         self.assertEqual(KnowledgePoint.objects.count(),0)

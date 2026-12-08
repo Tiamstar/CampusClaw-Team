@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, computed, watch, nextTick } from 'vue'
+import {assignmentDueState} from './assignmentState'
 import {confirmReviewNotesLeave} from './unsavedReviewNotes'
 import {asyncWorkspace} from './asyncWorkspace'
 import {useRouter,useRoute} from 'vue-router'
@@ -66,7 +67,7 @@ const courseIcons = ref<Record<number,string>>({})
 const courseSearch=ref(''),quizFocus=ref(false),initialAttemptId=ref<number|undefined>()
 const filteredCourses=computed(()=>courses.value.filter(c=>c.name.toLowerCase().includes(courseSearch.value.trim().toLowerCase())||String(c.id)===courseSearch.value.trim()))
 const isTeacher = computed(() => selected.value?.role === 'teacher')
-const dueState = (a: Assignment) => new Date(a.due_at).getTime() >= Date.now() ? {text:'进行中', cls:'open'} : a.allow_late ? {text:'可迟交', cls:'late'} : {text:'已截止', cls:'closed'}
+const dueState = (a: Assignment) => assignmentDueState(a)
 const starters = ['帮我梳理本课程资料的重点', '根据课程资料出 5 道自测题', '帮我规划一份复习提纲']
 const messagesEl = ref<HTMLElement|null>(null)
 watch([agentMessages, agentStreaming, () => activeThread.value?.id], async () => { await nextTick(); if (messagesEl.value) messagesEl.value.scrollTop = agentMessages.value.length || agentStreaming.value ? messagesEl.value.scrollHeight : 0 }, { deep:true })

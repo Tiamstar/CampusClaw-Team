@@ -105,6 +105,7 @@ urlpatterns = [
     path("courses/<int:course_id>/code/reset/", views.reset_join_code),
     path("courses/<int:course_id>/members/", views.members),
     path("courses/<int:course_id>/materials/", views.materials),
+    path("materials/<int:material_id>/", views.material_detail),
     path("courses/<int:course_id>/assignments/", assignment_views.assignments),
     path("assignments/<int:assignment_id>/", assignment_views.assignment_detail),
     path("assignments/<int:assignment_id>/submissions/", assignment_views.submissions),

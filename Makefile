@@ -3,7 +3,7 @@ COMPOSE ?= docker compose
 # 国内网络下载慢时：make up MIRROR_ARGS="--build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple --build-arg APT_MIRROR=mirrors.tuna.tsinghua.edu.cn"
 MIRROR_ARGS ?=
 
-.PHONY: help up down prepare check check-security risk
+.PHONY: help up down prepare check check-security risk tunnel tunnel-stop
 
 help:
 	@echo "make up              生成 .env、构建镜像、启动并等待健康检查通过"
@@ -11,6 +11,8 @@ help:
 	@echo "make prepare         make check 的前置：.env、db 容器、backend 镜像"
 	@echo "make check           迁移漂移、后端回归、前端测试与构建（需先 make prepare）"
 	@echo "make check-security  密钥扫描、依赖审计（需 gitleaks 8.30.1、pip-audit 2.10.1）"
+	@echo "make tunnel          用 Cloudflare 隧道把本机服务暴露到公网并打印地址（需 cloudflared）"
+	@echo "make tunnel-stop     停止隧道"
 	@echo "make risk            高风险三查：并发、事务、权限共 6 项用例（需 make prepare）"
 
 up:
@@ -45,3 +47,9 @@ RISK_TESTS = \
 
 risk:
 	$(COMPOSE) run --rm -v "$(CURDIR)/backend/core:/app/core:ro" backend python manage.py test $(RISK_TESTS) --noinput
+
+tunnel:
+	scripts/tunnel.sh
+
+tunnel-stop:
+	scripts/tunnel.sh stop

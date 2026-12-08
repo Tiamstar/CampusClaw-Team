@@ -10,13 +10,15 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework.decorators import api_view
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.response import Response
 
+from .content_service import delete_assignment
 from .grading_service import score_value
 from .models import Assignment, Membership, Submission, SubmissionGradeRevision, SubmissionVersion, CourseworkTask, Course
+from .errors import not_found, require_member
 from .submission_processing import processing_data
-from .views import EXTENSIONS, MAX_BYTES, fail, file_data, member, store_file, validate_file
+from .views import EXTENSIONS, MAX_BYTES, delete_content, fail, file_data, member, store_file, validate_file
 
 MAX_FILES = 10
 MAX_TEXT = 50000
@@ -65,9 +67,14 @@ def version_queryset():
 
 
 def assignment_data(assignment, user, role=None):
+    past_due = timezone.now() >= assignment.due_at
     data = {'id': assignment.id, 'title': assignment.title, 'description': assignment.description,
             'course_id': assignment.course_id, 'due_at': assignment.due_at, 'allow_late': assignment.allow_late,
-            'allowed_extensions': assignment.allowed_extensions, 'max_file_size_mb': assignment.max_file_size_mb,
+            'allowed_extensions': assignment.allowed_extensions,
+            'effective_extensions': sorted(assignment.allowed_extensions or EXTENSIONS),
+            'extensions_restricted': bool(assignment.allowed_extensions),
+            'is_past_due': past_due, 'is_closed': past_due and not assignment.allow_late,
+            'max_file_size_mb': assignment.max_file_size_mb,
             'max_score': str(assignment.max_score), 'created_at': assignment.created_at,
             'attachment': file_data(assignment.attachment) if assignment.attachment else None,
             'submission_limits': {'max_files': MAX_FILES, 'max_total_bytes': MAX_BYTES, 'max_text_length': MAX_TEXT}}
@@ -85,9 +92,7 @@ def assignment_data(assignment, user, role=None):
 
 @api_view(['GET', 'POST'])
 def assignments(request, course_id):
-    membership = member(request.user, course_id)
-    if not membership:
-        return fail('无权访问课程', 403)
+    membership = require_member(request.user, course_id)
     if request.method == 'GET':
         rows = Assignment.objects.filter(course_id=course_id).select_related('attachment').order_by('-created_at', '-id')
         if membership.role == 'student':
@@ -105,6 +110,8 @@ def assignments(request, course_id):
         due = None
     if not title or len(title) > 200 or not due or timezone.is_naive(due):
         return fail('请填写有效标题和带时区的截止时间')
+    if due <= timezone.now():
+        return fail('截止时间必须晚于当前时间，请重新选择')
     raw_extensions = str(request.data.get('allowed_extensions', '')).strip().lower()
     extensions = [part.strip().lstrip('.') for part in raw_extensions.split(',') if part.strip()]
     if any(extension not in EXTENSIONS for extension in extensions):
@@ -139,20 +146,19 @@ def assignments(request, course_id):
     return Response(assignment_data(assignment, request.user, membership.role), status=201)
 
 
-@api_view(['GET'])
+@api_view(['GET', 'DELETE'])
 def assignment_detail(request, assignment_id):
+    if request.method == 'DELETE':
+        return delete_content(delete_assignment, request, assignment_id, '作业')
     assignment = get_object_or_404(Assignment.objects.select_related('attachment'), pk=assignment_id)
-    membership = member(request.user, assignment.course_id)
-    if not membership:
-        return fail('无权访问作业', 403)
+    membership = require_member(request.user, assignment.course_id)
     return Response(assignment_data(assignment, request.user, membership.role))
 
 
 @api_view(['GET'])
 def submissions(request, assignment_id):
     assignment = get_object_or_404(Assignment, pk=assignment_id)
-    if not member(request.user, assignment.course_id, 'teacher'):
-        return fail('仅教师可查看提交', 403)
+    require_member(request.user, assignment.course_id, 'teacher', '仅教师可查看提交')
     rows = Submission.objects.filter(assignment=assignment).prefetch_related(Prefetch('versions', queryset=version_queryset()))
     by_student = {row.student_id: row for row in rows}
     students = Membership.objects.filter(course_id=assignment.course_id, role='student').select_related('user').order_by('joined_at', 'id')
@@ -182,8 +188,7 @@ def submission_hash(text, uploads):
 @api_view(['POST'])
 def submit(request, assignment_id):
     assignment = get_object_or_404(Assignment, pk=assignment_id)
-    if not member(request.user, assignment.course_id, 'student'):
-        return fail('仅本课程学生可提交', 403)
+    require_member(request.user, assignment.course_id, 'student', '仅本课程学生可提交')
     if not isinstance(request.data, Mapping):
         return fail('请求必须是对象')
     text = request.data.get('text_content', '')
@@ -243,17 +248,20 @@ def submission_task(request, task_id):
     )
     membership = member(request.user, version.submission.assignment.course_id)
     if not membership or (membership.role != 'teacher' and version.submission.student_id != request.user.pk):
-        return Response({'error': '任务不存在'}, status=404)
+        return not_found()
     return Response(processing_data(version))
 
 
 def teacher_version(request, version_id):
     version = get_object_or_404(SubmissionVersion.objects.select_related('submission__assignment'), pk=version_id)
-    if not member(request.user, version.submission.assignment.course_id, 'teacher'):
+    membership = member(request.user, version.submission.assignment.course_id)
+    if not membership or membership.role != 'teacher':
         from .audit import record_audit
         record_audit(actor_id=request.user.pk, course_id=version.submission.assignment.course_id,
-                     action='grade.write.denied', object_ref=f'version:{version.pk}', status='403',
-                     request_id=request.request_id)
+                     action='grade.write.denied', object_ref=f'version:{version.pk}',
+                     status='403' if membership else '404', request_id=request.request_id)
+        if not membership:
+            raise NotFound()
         raise PermissionDenied('仅任课教师可批改')
     return version
 

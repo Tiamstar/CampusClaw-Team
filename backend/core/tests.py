@@ -128,14 +128,15 @@ class WorkflowTests(TestCase):
         self.assertEqual((first.status_code, second.status_code), (202, 202))
         self.assertEqual((first.data["number"], second.data["number"]), (1, 2))
         self.assertEqual(len(self.sc.get(f"/api/assignments/{aid}/").data["my_versions"]), 2)
-        self.assertEqual(self.download_status(self.oc, second.data['attachment']['id']), 403)
+        self.assertEqual(self.download_status(self.oc, second.data['attachment']['id']), 404)  # 非课程成员
         self.assertEqual(self.download_status(self.tc, second.data['attachment']['id']), 200)
         same_course_student = User.objects.create_user("classmate@example.com", "secure-pass-123", display_name="Classmate")
         Membership.objects.create(course_id=course_id, user=same_course_student, role="student")
         classmate_client = APIClient()
         classmate_client.credentials(HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(same_course_student).access_token}")
         self.assertEqual(self.download_status(classmate_client, second.data['attachment']['id']), 403)
-        self.assertEqual(self.oc.get(f"/api/assignments/{aid}/submissions/").status_code, 403)
+        self.assertEqual(self.oc.get(f"/api/assignments/{aid}/submissions/").status_code, 404)  # 非课程成员
+        self.assertEqual(self.sc.get(f"/api/assignments/{aid}/submissions/").status_code, 403)  # 课程成员但不是教师
         self.assertEqual(self.tc.get(f"/api/assignments/{aid}/submissions/").status_code, 200)
         self.assertEqual(self.sc.post(f"/api/assignments/{aid}/submit/", {"file": SimpleUploadedFile("big.pdf", b"x" * (1024 * 1024 + 1))}, format="multipart").status_code, 202)
         Assignment.objects.filter(pk=aid).update(due_at=timezone.now() - timedelta(seconds=1))
@@ -155,7 +156,7 @@ class WorkflowTests(TestCase):
         Membership.objects.create(course=second, user=self.student, role="teacher")
         self.assertEqual(self.sc.post(f"/api/courses/{course.id}/assignments/", {"title": "No"}).status_code, 403)
         self.assertEqual(self.sc.get(f"/api/courses/{second.id}/members/").status_code, 200)
-        self.assertEqual(self.oc.get(f"/api/courses/{second.id}/members/").status_code, 403)
+        self.assertEqual(self.oc.get(f"/api/courses/{second.id}/members/").status_code, 404)  # 非课程成员
 
 
 class AgentRuntimeTests(TransactionTestCase):

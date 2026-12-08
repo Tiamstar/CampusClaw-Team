@@ -22,6 +22,7 @@ from .models import AgentArtifact, AgentAttachment, AgentMessage, AgentRun, Agen
 from .models import Membership
 from .agent_runtime import trace_sink
 from .html_artifacts import extract_html, save_html_artifact
+from .errors import not_found_json
 
 
 NO_HIT = "资料中未找到相关内容"
@@ -76,7 +77,7 @@ def _message_data(message):
 def material_preview(request, material_id):
     material = Material.objects.filter(id=material_id).select_related("knowledge_entry").first()
     if not material or not require_course_member(request.user, material.course_id):
-        return JsonResponse({"error": "资料不存在"}, status=404)
+        return not_found_json()
     body = material.knowledge_entry.body_text if hasattr(material, "knowledge_entry") else ""
     if not body:
         return JsonResponse({"error": "资料尚未建立可预览文本索引"}, status=404)
@@ -139,7 +140,7 @@ def threads(request):
     data = _json(request)
     course_id = data.get("course_id")
     if course_id and not require_course_member(request.user, course_id):
-        return JsonResponse({"error": "无权访问课程"}, status=404)
+        return not_found_json()
     thread = AgentThread.objects.create(owner=request.user, course_id=course_id, title=str(data.get("title") or "新对话")[:200])
     return JsonResponse(_thread_data(thread), status=201)
 
@@ -148,14 +149,14 @@ def threads(request):
 def thread_messages(request, thread_id):
     thread = _accessible_thread(request.user, thread_id)
     if not thread:
-        return JsonResponse({"error": "对话不存在"}, status=404)
+        return not_found_json()
     return JsonResponse([_message_data(item) for item in thread.messages.order_by("created_at")], safe=False)
 
 
 @agent_auth_required
 def knowledge_search(request, course_id):
     if not require_course_member(request.user, course_id):
-        return JsonResponse({"error": "无权访问课程"}, status=404)
+        return not_found_json()
     query = request.GET.get("q", "").strip()
     mode = request.GET.get("mode", "hybrid")
     try:
@@ -173,7 +174,7 @@ def reindex_material(request, material_id):
         return HttpResponse(status=405)
     material = Material.objects.filter(id=material_id).select_related("course", "attachment").first()
     if not material or not require_course_member(request.user, material.course_id):
-        return JsonResponse({"error": "资料不存在"}, status=404)
+        return not_found_json()
     if not require_course_member(request.user, material.course_id).role == "teacher":
         return JsonResponse({"error": "仅教师可重建索引"}, status=403)
     from .index_service import enqueue, task_data, IndexConflict
@@ -194,7 +195,7 @@ def reindex_course(request, course_id):
         return HttpResponse(status=405)
     membership = require_course_member(request.user, course_id)
     if not membership:
-        return JsonResponse({"error": "课程不存在"}, status=404)
+        return not_found_json()
     if membership.role != "teacher":
         return JsonResponse({"error": "仅教师可重建索引"}, status=403)
     from .index_service import enqueue, task_data, IndexConflict, validate_key
@@ -231,7 +232,7 @@ def upload_attachment(request):
         return JsonResponse({"error": "附件不能为空且不能超过 25 MB"}, status=400)
     course_id = request.POST.get("course_id") or None
     if course_id and not require_course_member(request.user, course_id):
-        return JsonResponse({"error": "无权访问课程"}, status=404)
+        return not_found_json()
     item = AgentAttachment.objects.create(owner=request.user, course_id=course_id, file=upload,
         original_name=upload.name[:255], size=upload.size, mime_type=upload.content_type or mimetypes.guess_type(upload.name)[0] or "application/octet-stream")
     return JsonResponse({"id": item.id, "name": item.original_name, "size": item.size, "mime_type": item.mime_type})
@@ -252,7 +253,7 @@ def agent_stream(request, thread_id):
     user = request.user
     thread = _accessible_thread(user, thread_id)
     if not thread:
-        return JsonResponse({"error": "对话不存在"}, status=404)
+        return not_found_json()
     data = _json(request)
     content = str(data.get("content") or "").strip()
     if not content:
@@ -569,7 +570,7 @@ def create_artifact_view(request, thread_id):
         return HttpResponse(status=405)
     thread = _accessible_thread(request.user, thread_id)
     if not thread:
-        return JsonResponse({"error": "对话不存在"}, status=404)
+        return not_found_json()
     data = _json(request)
     kind = str(data.get("kind") or "pdf").lower()
     if kind not in {"pdf", "docx"}:
@@ -594,7 +595,7 @@ def execute_tool(request, tool_name):
     data = _json(request)
     thread = _accessible_thread(request.user, data.get("thread_id"))
     if not thread:
-        return JsonResponse({"error": "对话不存在"}, status=404)
+        return not_found_json()
     permissions = {"artifact.create"}
     if thread.course_id and require_course_member(request.user, thread.course_id):
         permissions.add("course.read")

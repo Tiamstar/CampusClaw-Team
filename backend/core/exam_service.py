@@ -20,7 +20,7 @@ from django.core.files.base import ContentFile
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import NotFound, PermissionDenied
 from .models import Course, Membership, ExamSource, QuestionAsset, QuestionGroup, Question, ExamPaperEntry, ExamPaperRevision
 
 
@@ -90,7 +90,11 @@ def owned_questions(user, course_id):
 
 
 def teacher(user, course_id):
-    if not Membership.objects.filter(course_id=course_id, user=user, role='teacher', user__is_active=True).exists():
+    # Non-members (or deactivated accounts) see 404, members without the teacher role 403.
+    membership = Membership.objects.filter(course_id=course_id, user=user, user__is_active=True).first()
+    if membership is None:
+        raise NotFound()
+    if membership.role != 'teacher':
         raise PermissionDenied('仅本课程教师可访问题库')
 
 

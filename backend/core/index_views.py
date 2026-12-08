@@ -3,6 +3,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+from .errors import not_found
 
 from .models import Course, Material, MaterialIndexTask, Membership
 from .index_service import enqueue, task_data, transition, IndexConflict
@@ -12,7 +13,7 @@ def task_access(user, task_id):
     task = get_object_or_404(MaterialIndexTask.objects.select_related('material__attachment'), pk=task_id)
     membership = Membership.objects.filter(course_id=task.course_id, user=user).first()
     if not membership:
-        return None, Response({'error': '任务不存在'}, status=404)
+        return None, not_found()
     if membership.role != 'teacher':
         return None, Response({'error': '仅任课教师可查看或管理索引任务'}, status=403)
     return task, None
@@ -62,7 +63,7 @@ def task_history(request, material_id):
     material = get_object_or_404(Material, pk=material_id)
     membership = Membership.objects.filter(course_id=material.course_id, user=request.user).first()
     if not membership:
-        return Response({'error': '资料不存在'}, status=404)
+        return not_found()
     if membership.role != 'teacher':
         return Response({'error': '仅任课教师可查看索引历史'}, status=403)
     try:

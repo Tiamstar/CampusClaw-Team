@@ -5,6 +5,7 @@ from django.db.models import OuterRef, Subquery, F
 from django.shortcuts import get_object_or_404
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+from .errors import not_found
 from .models import Course, Membership, Submission, SubmissionVersion, CourseworkTask
 from .coursework_models import WrongAnswerReview
 from . import coursework_service as service
@@ -29,7 +30,7 @@ def task_data(task, teacher=False):
 @api_view(['GET', 'POST'])
 def settings(request, course_id):
     membership = access(request.user, course_id)
-    if not membership: return Response({'error': '课程不存在'}, status=404)
+    if not membership: return not_found()
     if request.method == 'POST' and membership.role != 'teacher': return Response({'error': '仅任课教师可配置教学技能'}, status=403)
     if request.method == 'POST':
         data = request.data
@@ -53,8 +54,8 @@ def settings(request, course_id):
 def version_tasks(request, version_id):
     version = get_object_or_404(SubmissionVersion.objects.select_related('submission__assignment', 'attachment'), pk=version_id)
     membership = access(request.user, version.submission.assignment.course_id)
-    if not membership: return Response({'error': '提交不存在'}, status=404)
-    if membership.role != 'teacher' and version.submission.student_id != request.user.pk: return Response({'error': '提交不存在'}, status=404)
+    if not membership: return not_found()
+    if membership.role != 'teacher' and version.submission.student_id != request.user.pk: return not_found()
     if request.method == 'GET':
         rows = version.ai_tasks.order_by('-id')
         if membership.role != 'teacher': rows = rows.filter(creator=request.user, kind='explanation')
@@ -72,8 +73,8 @@ def version_tasks(request, version_id):
 def task_detail(request, task_id):
     task = get_object_or_404(CourseworkTask.objects.select_related('version__submission__assignment'), pk=task_id)
     membership = access(request.user, task.course_id)
-    if not membership or (membership.role != 'teacher' and task.creator_id != request.user.pk): return Response({'error': '任务不存在'}, status=404)
-    if task.kind=='guidance' and task.creator_id!=request.user.pk: return Response({'error':'任务不存在'},status=404)
+    if not membership or (membership.role != 'teacher' and task.creator_id != request.user.pk): return not_found()
+    if task.kind=='guidance' and task.creator_id!=request.user.pk: return not_found()
     if request.method == 'GET': return Response(task_data(task, membership.role == 'teacher'))
     if not isinstance(request.data, dict): return Response({'error': '请求必须为对象'}, status=400)
     with transaction.atomic():
@@ -103,7 +104,7 @@ def task_detail(request, task_id):
 @api_view(['GET','POST'])
 def guidance_tasks(request,course_id):
     membership=access(request.user,course_id)
-    if not membership:return Response({'error':'课程不存在'},status=404)
+    if not membership:return not_found()
     if request.method=='GET':
         return Response([task_data(t) for t in CourseworkTask.objects.filter(course_id=course_id,creator=request.user,kind='guidance').order_by('-id')[:30]])
     if not isinstance(request.data,dict):return Response({'error':'请求须为对象'},status=400)
@@ -116,7 +117,7 @@ def guidance_tasks(request,course_id):
 @api_view(['GET'])
 def wrong_answers(request, course_id):
     membership = access(request.user, course_id)
-    if not membership: return Response({'error': '课程不存在'}, status=404)
+    if not membership: return not_found()
     if membership.role != 'student': return Response({'error': '个人错题仅供本人学生账号查看'}, status=403)
     try:
         page = int(request.query_params.get('page', '1'))
@@ -152,7 +153,7 @@ def wrong_answer_reviews(request, version_id):
     course_id=initial.submission.assignment.course_id
     membership=access(request.user,course_id)
     if not membership or membership.role!='student' or initial.submission.student_id!=request.user.pk:
-        return Response({'error':'错题记录不存在'},status=404)
+        return not_found()
     if request.method=='POST':
         data=request.data
         if not isinstance(data,dict) or not isinstance(data.get('item_id'),str) or not 1<=len(data['item_id'])<=120 or not isinstance(data.get('status'),str) or data['status'] not in dict(WrongAnswerReview.STATUS_CHOICES) or type(data.get('expected_revision')) is not int or type(data.get('grade_revision')) is not int:
@@ -163,7 +164,7 @@ def wrong_answer_reviews(request, version_id):
         # Same lock ordering as grading/publication/submission to recheck current evidence.
         Course.objects.select_for_update().get(pk=course_id)
         membership=access(request.user,course_id)
-        if not membership or membership.role!='student':return Response({'error':'课程权限已变化'},status=404)
+        if not membership or membership.role!='student':return not_found()
         Submission.objects.select_for_update().get(pk=initial.submission_id)
         version=SubmissionVersion.objects.select_for_update().get(pk=version_id)
         latest=SubmissionVersion.objects.filter(submission_id=version.submission_id).order_by('-number').values_list('pk',flat=True).first()

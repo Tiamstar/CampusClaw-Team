@@ -1,6 +1,7 @@
 """Bounded, metadata-only course audit access for current course teachers."""
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+from .errors import not_found
 from .models import AuditEvent, Membership
 
 
@@ -8,7 +9,7 @@ from .models import AuditEvent, Membership
 def events(request, course_id):
     membership = Membership.objects.filter(course_id=course_id, user=request.user).first()
     if not membership:
-        return Response({'error': '课程不存在'}, status=404)
+        return not_found()
     if membership.role != 'teacher':
         return Response({'error': '仅任课教师可查看审计'}, status=403)
     try:

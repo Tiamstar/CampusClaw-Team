@@ -53,7 +53,7 @@ class GradebookTests(TestCase):
         self.assertEqual(self.sc.get(self.base+'gradebook/').data, {'snapshot':None})
         self.assertEqual(GradePolicy.objects.count(),0); self.assertEqual(GradeSnapshot.objects.count(),0)
         self.assertEqual(self.sc.put(self.base+'grade-policy/',{},format='json').status_code,403)
-        self.assertEqual(self.pc.get(self.base+'gradebook/').status_code,403)
+        self.assertEqual(self.pc.get(self.base+'gradebook/').status_code,404)  # 非课程成员
 
     def test_weight_validation_and_compare_revision(self):
         for items in [[], [dict(self.items[0], weight='99')], [dict(self.items[0], weight='NaN')],

@@ -93,7 +93,7 @@ class LearningTests(TestCase):
         self.quiz.grades_published=False;self.quiz.save()
         self.assertIsNone(self.sc.get(self.path,self.window).data['students'][0]['points'][0]['mastery'])
         Membership.objects.filter(course=self.course,user=self.student).delete()
-        self.assertEqual(self.sc.get(self.path,self.window).status_code,403)
+        self.assertEqual(self.sc.get(self.path,self.window).status_code,404)  # 撤权后不再是课程成员
 
     def test_multitag_untagged_revision_and_foreign_tag(self):
         other=Course.objects.create(name='Other',created_by=self.teacher)

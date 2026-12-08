@@ -25,3 +25,6 @@ backend/staticfiles/
 frontend/dist/
 output/
 tmp/
+.tunnel.log
+.tunnel.pid
+.tunnel-url

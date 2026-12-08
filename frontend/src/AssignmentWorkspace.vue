@@ -4,6 +4,7 @@ import { ChevronLeft, Upload, X, RefreshCw, Check, Eye, EyeOff } from 'lucide-vu
 import FileCard from './FileCard.vue'
 import { registerReviewNotes } from './unsavedReviewNotes'
 import CourseworkAI from './CourseworkAI.vue'
+import { assignmentDueState } from './assignmentState'
 import { api, type Assignment, type FileInfo, type Submission, type SubmissionStatus, type SubmissionTask, type Version, type ReviewedItem } from './api'
 
 const props = defineProps<{assignmentId:number;isTeacher:boolean;initialStudentId?:number}>()
@@ -48,8 +49,10 @@ onBeforeUnmount(() => window.clearInterval(processingTimer))
 const now = ref(Date.now())
 const deadlineTimer = window.setInterval(() => now.value = Date.now(),1000)
 onBeforeUnmount(() => window.clearInterval(deadlineTimer))
-const deadlinePassed = computed(() => !!assignment.value && now.value >= new Date(assignment.value.due_at).getTime())
-const canSubmit = computed(() => !!assignment.value && (!deadlinePassed.value || assignment.value.allow_late))
+const dueState = computed(() => assignment.value ? assignmentDueState(assignment.value, now.value) : null)
+const deadlinePassed = computed(() => !!dueState.value?.passed)
+const canSubmit = computed(() => !!assignment.value && !dueState.value?.closed)
+const formatHint = computed(() => assignment.value?.extensions_restricted && assignment.value.effective_extensions?.length ? '支持格式：' + assignment.value.effective_extensions.join('、') : '')
 const accept = computed(() => assignment.value?.allowed_extensions.map(value => '.'+value).join(',') || undefined)
 const totalBytes = computed(() => attachments.value.reduce((sum,file) => sum+file.size,0))
 
@@ -175,6 +178,7 @@ onMounted(load)
             <label>附件（可多选）<input type="file" multiple :accept="accept" :disabled="busy||!canSubmit" aria-label="添加作业附件" @change="addFiles"></label>
             <div class="homework-pending-files"><div v-for="(file,index) in attachments" :key="file.name+file.lastModified"><span>{{file.name}} <small>{{bytes(file.size)}}</small></span><button type="button" class="icon-button" :disabled="busy" :aria-label="`移除 ${file.name}`" @click="removeFile(index)"><X :size="17"/></button></div></div>
             <p class="hint">最多 {{assignment.submission_limits.max_files}} 个附件，单个 ≤ {{assignment.max_file_size_mb}} MB，合计 ≤ {{bytes(assignment.submission_limits.max_total_bytes)}}。文字和附件至少填写一项。</p>
+            <p v-if="formatHint" class="hint">{{formatHint}}</p>
             <p v-if="attachments.length" class="hint">已选择 {{attachments.length}} 个文件 · {{bytes(totalBytes)}}</p>
             <p v-if="!canSubmit" class="homework-alert">作业已截止，当前不允许继续提交。</p>
             <button class="primary full" :disabled="busy||!canSubmit"><Upload :size="17"/>{{busy?'正在提交…':myVersions.length?'提交新版本':'提交作业'}}</button>
