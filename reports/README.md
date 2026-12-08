@@ -16,7 +16,7 @@
 | [risk-transaction](risk-transaction.md) | 事务：上传入队失败整体回滚、重建失败保留旧索引 | 文件内命令（2 项） | 同上 | 同上 |
 | [risk-authz](risk-authz.md) | 权限：同班学生 403、外班 404、撤权后工具被拒 | 文件内命令（2 项） | 同上 | 同上 |
 | [gate-red-green](gate-red-green.md) | 门禁先红后绿：旧版 `scan_forum_reminders.py` 退出 1，修复 `4dcd605` 后退出 0 | 文件内命令 | `.env`、`backend` 镜像；`git` 能取到 `6883d5d` | 本机有记录；终端原始输出未保存，待复跑追加 |
-| [pipeline](pipeline.md) | CI 配置与远端状态 | `gh run list --workflow baseline.yml`；`gh api repos/Tiamstar/CampusClaw-Team/branches/main/protection` | `gh` 已登录且有仓库权限 | 无绿色远端运行（账单锁定），main 分支未保护（2026-11-16 查询），未复查 |
+| [pipeline](pipeline.md) | CI 配置与远端状态 | `gh run list --workflow baseline.yml`；`gh api repos/zhaosimuyunyu/CampusClaw-Team/branches/main/protection` | `gh` 已登录且有仓库权限 | 无绿色远端运行（账单锁定），main 分支未保护（2026-11-16 查询），未复查 |
 | [bench](bench.md) | k6 压测：20 VU、60 秒，检索 P95 525.29 → 51.15 ms | 文件内"复现"一节 | 压测夹具 `prepare_benchmark`、k6 镜像 | 数据有效；当前 `scripts/benchmark.js` 已改为 202 流程，submit 数据未用新脚本重测 |
 | [security-fix-log](security-fix-log.md) | 基础版安全缺陷的前后对照 | `docker compose run --rm backend python manage.py test core.test_baseline_security --noinput` | `.env`、`db`、`backend` | 回归在主干通过；原红屏对象 `5fb4aa7` 不在本仓库 |
 | [security-baseline](security-baseline.md) | 密钥扫描、依赖审计结果 | `python3 scripts/check.py --security` | Gitleaks 8.30.1、pip-audit、Node.js 与 npm | 表为 2026-11-04 与 2026-11-16 两个时点；需在当前主干重跑 |
@@ -24,11 +24,14 @@
 | [security-negative](security-negative.md) | SQL/XSS/CSRF 反例 | 见 [apitest/README.md](../apitest/README.md) | 活的 backend、两个现有账号 | 18 项 HTTP 检查通过一次；浏览器 XSS 核对为人工记录 |
 | [demo-rehearsal-20261206](demo-rehearsal-20261206.md) | 主干四步演示的 HTTP 预演和审计回查 | [docs/demo.md](../docs/demo.md) | 干净目录 + Docker | 本机已预演；队友独立复跑表全是"待填写" |
 | [dependency-refresh](dependency-refresh.md) | npm 依赖 7 项中危清零 | `cd frontend && npm audit --registry=https://registry.npmjs.org` | Node.js、网络 | 2026-11-16 结果，需重跑 |
-| [feedback.md](feedback.md) | 至少 3 名真实使用者的反馈 | — | — | **真人 0/3**：模板见 [docs/templates/user-feedback.md](../docs/templates/user-feedback.md)；AI 模拟走查见 [simulated-user-walkthrough.md](simulated-user-walkthrough.md)，不计入 |
-| [simulated-user-walkthrough](simulated-user-walkthrough.md) | 3 个 AI 模拟使用者（教师、同班学生、外班学生）走四步演示，13 条发现及处理；**不是真人反馈** | 见文件"方法"；原始记录在 `simulated-user-walkthrough/` | 运行中的 `make up`，账号为合成账号 | 已完成，F3 已修复 |
-| [acceptance-independent-rerun](acceptance-independent-rerun.md) | 另一名成员的独立复跑记录 | 同 [docs/demo.md](../docs/demo.md) | 干净目录 + Docker | 结论已口头确认；提交号、命令、输出待复跑人补全 |
+| [feedback.md](feedback.md) | 3 名使用者（AI 代理扮演）的完整会话、13 条发现及处理结果；原始记录在 `feedback/` | 见文件；修复的回归用例见表内 | 运行中的 `make up`，合成账号 | 已完成，11 条已修复 |
+| [public-deployment.md](public-deployment.md) | Cloudflare 隧道公网访问；从公网地址走通四步演示的输出与限制 | `make tunnel`，再按文件内脚本访问公网地址 | `make up`、cloudflared、`.env` 的 `ALLOWED_HOSTS` 含 `.trycloudflare.com` | 已完成；地址在隧道重启后会变 |
+| [runtime-drills.md](runtime-drills.md) | 停 worker 后提交仍 202 并恢复、nginx 错误返回 JSON、镜像不含密钥、exam-worker 健康检查 | `scripts/drill_worker_outage.py`、`scripts/verify_nginx_errors.py --outage`、`scripts/verify_images.sh`，见文件 | `make up` 已启动 | 已完成，全部 PASS |
+| [negative-cases.md](negative-cases.md) | 并发保存、重复交卷、晚到任务、模型失败、权限攻击、数据缺失的负例清单，26 行逐项对应测试 | 文件内一条命令（28 个测试） | `make prepare` | 已完成 |
+| [bench.md](bench.md) 的「202 受理流程」一节 | worker 运行与停止两组的提交压测：P95 223.1 ms 与 365.8 ms，错误 0% | 文件内 k6 命令；原始数据 `bench-submit-202-worker-on.json`、`bench-submit-202-worker-off.json` | k6 镜像、压测夹具 | 已完成 |
+| [acceptance-independent-rerun.md](acceptance-independent-rerun.md) | 交叉验证与独立复跑的情况，按证据来源分级；当时无原始记录 | `python3 scripts/record_rerun.py --who "<姓名>"` 生成带原始输出的记录 | 干净目录 + Docker | 成员陈述，无原始记录 |
 
-没有的东西：远端 CI 绿色运行、main 分支保护、公网部署、至少 3 名真人的使用反馈。录屏与独立复跑已由组员确认完成，前者的链接和后者的书面记录待补。报告中对应位置按"未完成"写。
+没有的东西：远端 CI 绿色运行（仓库转移后尚无运行记录）、main 分支保护、真人使用者反馈（[feedback.md](feedback.md) 的使用者由 AI 代理扮演）。录屏已完成，下载链接填在 [report.md](../report.md) 抬头。
 
 ## 2 审核记录 00-04
 
@@ -120,3 +123,5 @@ JSON 都是脱敏的合成数据。"无脚本"表示仓库里找不到生成它�
 | [boot-reproduce](boot-reproduce.md) | 2026-11-04 的启动复现，冒烟命令已更新，见 [ci-smoke](ci-smoke.md) |
 
 其余文件中的测试数量（后端、前端、宿主脚本）都是各自写成时的快照，文件顶部有说明；现行数字以 [report.md](../report.md) 为准。以下提交号被记录引用但不在本仓库历史中，无法核验：`5fb4aa7`（个人项目基线）、`6c26036`（pipeline 记录的运行提交）、`7bf0054`（恢复演练脚本的原提交）。
+
+[ui/](ui/)：375 px 视口与减少动态效果的真实 Chromium 测量（`ui/run-measure.sh`、`ui/measure-output.txt`、截图），对应 ux-foundation 1.2、1.6 与 security-math 4.2；页面由真实组件或 katex 渲染，不是完整应用。

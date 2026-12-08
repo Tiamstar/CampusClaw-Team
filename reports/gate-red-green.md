@@ -60,8 +60,8 @@ green_exit=0
 | 项 | 状态 |
 | --- | --- |
 | 本地门禁 | `make check`（迁移漂移、后端回归、前端测试与构建）和 `make check-security`（gitleaks、pip-audit、npm audit）；最近一次主干数字见 [report.md](../report.md) |
-| CI | `.github/workflows/baseline.yml` 已写好，依次为检出、`make check`、`make check-security`、OpenSpec 校验、镜像构建、冒烟。远端三次运行均在步骤开始前被账号账单锁定阻断，没有绿色运行，详见 [pipeline.md](pipeline.md) |
-| main 分支保护 | 2026-11-16 查询为 `protected=false`，当前账号无 admin 权限。需仓库管理员在 GitHub 把 CI 检查设为 main 的必需状态；仓库内无法证明 |
+| CI | `.github/workflows/baseline.yml` 已写好，依次为检出、`make check`、`make check-security`、OpenSpec 校验、镜像构建、冒烟。转移前的 35 次远端运行都在几秒内被账号账单锁定阻断；仓库已于 2026-12-08 转到新账号，转移后还没有运行记录，详见 [pipeline.md](pipeline.md) |
+| main 分支保护 | 未启用。需仓库所有者在 GitHub 把 CI 检查设为 main 的必需状态；仓库内无法证明 |
 
 没有分支保护和远端绿色运行，"门禁拦截合入"这一点只有本地红绿证据。
 

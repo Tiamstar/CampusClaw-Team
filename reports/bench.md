@@ -93,7 +93,24 @@ query 同参数；submit 改 `TARGET=submit`、`THINK_SECONDS=5`。每次复现�
 | 影响 | 用当前脚本跑 submit 测的是"写入提交并创建 pending 任务"的受理路径，与上表 201 流程的数据不可直接比较；search、query 两个目标的脚本逻辑没变 |
 | `bench-summary.json` | `script_sha256` 仍是 `601afc11…`。重跑 `summarize_benchmark.py` 会把它改成当前哈希，所以没有重跑 |
 | 夹具命令 | `prepare_benchmark` 里的作业描述仍写"真实 201 提交"，与现行 202 不符，只影响描述文字 |
-| 未做 | 用当前脚本重测 submit，作为 202 流程的新基线；之前的 201 数据保留作历史 |
+| 已做 | 2026-12-08 用当前脚本重测 submit，作为 202 流程的新基线，见上一节「202 受理流程的提交压测」；之前的 201 数据保留作历史 |
+
+## 202 受理流程的提交压测（2026-12-08）
+
+用当前 `scripts/benchmark.js`（提交返回 202 与 `task_id`）对提交目标重测，同一脚本、20 VU、60 秒、思考时间 5 秒；新建专用压测账号和课程（`prepare_benchmark`，10000 段语料）。分两组：`coursework-worker` 运行、`coursework-worker` 停止。与上面 201 同步流程的数据不可直接比较。
+
+| 组 | 提交 P95 | 平均 | 请求数 | 吞吐 | HTTP 错误 | 业务断言 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| worker 运行 | 223.1 ms | 86.0 ms | 480（新提交 240、同键重放 240） | 7.66 req/s | 0% | 100% |
+| worker 停止 | 365.8 ms | 123.4 ms | 480（新提交 240、同键重放 240） | 7.51 req/s | 0% | 100% |
+
+结论：受理接口的耗时不依赖后台消费，worker 停止时照样返回 202，P95 没有因为任务无人处理而升高到不可用；两组差异（运行组反而更低）在单次测量的噪声范围内，不能解读为"停 worker 更慢"。没有做"AI 批改草稿积压 100 条"的一组，只比较了 worker 运行与停止。原始数据：[worker 运行](bench-submit-202-worker-on.json)、[worker 停止](bench-submit-202-worker-off.json)。命令：
+
+```sh
+docker run --rm --network campusclaw-team_default -v "$PWD/scripts:/scripts:ro" -v '<私有目录>:/private:ro' -v "$PWD/reports:/results" \
+  -e FIXTURE=/private/benchmark-private.json -e RUN_ID=<新 ID> -e TARGET=submit -e VUS=20 -e DURATION=60s -e THINK_SECONDS=5 \
+  grafana/k6:latest run /scripts/benchmark.js
+```
 
 ## 已知限制
 

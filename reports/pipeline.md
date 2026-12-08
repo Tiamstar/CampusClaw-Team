@@ -10,12 +10,19 @@
 
 push 运行 `41791073786` 与 PR 运行 `41791217616` 均在开始执行步骤前被 GitHub 阻断。检查注释明确返回 `The job was not started because your account is locked due to a billing issue.`。这两次运行没有执行测试或构建，当前远端结论为受账号账单限制阻塞。
 
-仓库所有者处理账号账单锁定后，可重新运行工作流。当前本地功能与安全检查结果见 `gate-red-green.md`，本地镜像与真实工具验证见 `boot-reproduce.md`。
+（历史记录）仓库所有者处理账号账单锁定后，可重新运行工作流；仓库已于 2026-12-08 转到新账号，见本文末尾更新。当前本地功能与安全检查结果见 `gate-red-green.md`，本地镜像与真实工具验证见 `boot-reproduce.md`。
 
-[首个 push 运行](https://github.com/Tiamstar/CampusClaw-Team/actions/runs/41791073786) · [PR 运行](https://github.com/Tiamstar/CampusClaw-Team/actions/runs/41791217616) · [基础版 PR](https://github.com/Tiamstar/CampusClaw-Team/pull/1)
+[首个 push 运行](https://github.com/zhaosimuyunyu/CampusClaw-Team/actions/runs/41791073786) · [PR 运行](https://github.com/zhaosimuyunyu/CampusClaw-Team/actions/runs/41791217616) · [基础版 PR](https://github.com/zhaosimuyunyu/CampusClaw-Team/pull/1)
 
-[GitHub Actions 工作流记录](https://github.com/Tiamstar/CampusClaw-Team/actions/workflows/baseline.yml)
+[GitHub Actions 工作流记录](https://github.com/zhaosimuyunyu/CampusClaw-Team/actions/workflows/baseline.yml)
 
 检查时 main 的 protected 为 false，当前账号具有 push 权限而无 admin 权限。仓库管理员需将检查配置为主干必需状态，团队成员完成交叉评审后再合入。
 
 2026-11-16只读复查：最近旧运行41993300903（6c2603639e7b4447304e7b9c67a7a70b4536b1b6）仍在步骤开始前收到账号账单锁定注释；main protected=false，当前权限admin=false。未触发新运行，不能以旧运行代替当前提交CI。生产HTTPS本机预演另见 [审核](https-deployment.md)，不改变远端阻塞结论。
+
+## 2026-12-08 更新：仓库转移后的状态
+
+- 仓库已从 `Tiamstar/CampusClaw-Team` 转到 `zhaosimuyunyu/CampusClaw-Team`，旧地址自动跳转。转移前 Actions 页共 35 次运行（#1 至 #35），全部失败且每次只用 3 至 5 秒，是账号账单锁定的症状。
+- 转移后尚无运行记录：最新一次是 2026-12-07 的 #35。所以"远端绿色"和"CI 拦截合入"都还没有证据，需要推送分支并创建 PR 才会触发。
+- 工作流的每一步都在本机实际跑过：`make check`（退出 0）、`make check-security`（退出 0）、OpenSpec 校验（9 个 change 通过，之后变为 8 个）、镜像构建、`scripts/smoke.py --sandbox`（40 个请求符合预期）。本次把 `timeout-minutes` 从 30 放宽到 60：后端测试约 8 分钟，加上沙箱镜像构建，托管机上可能超过 30 分钟。
+- main 分支保护未启用：在新仓库 Settings → Branches 给 `main` 加规则，要求 PR 和 1 名审批；"必须通过 CI"一项要等 CI 至少运行一次才能选择检查名。

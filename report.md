@@ -1,11 +1,11 @@
 # CampusClaw 项目报告
 
 - 项目与小组：CampusClaw（高校课程教学平台），两人小组：陈志康、李非凡。
-- 仓库：https://github.com/Tiamstar/CampusClaw-Team　演示录屏下载地址：【待填：网盘链接】
+- 仓库：https://github.com/zhaosimuyunyu/CampusClaw-Team　公网地址：https://blake-pipes-medicaid-phi.trycloudflare.com（Cloudflare 隧道，见第 5 节）　演示录屏下载地址：【待填：网盘链接】
 - 分工（以提交为据；git 作者 `Zhikang Chen`、`志康 陈` 为陈志康，`Tiamstar`、`Li Feifan` 为李非凡）：
-  - 陈志康：后端与部署基座 `backend/`、`deploy/`、`docker-compose.yml`、`scripts/`（`edb7b72`）；合并 PR #3、#4、#5、#7 作为交叉评审；本报告初稿（`de7d06a`）。
+  - 陈志康：后端与部署基座 `backend/`、`deploy/`、`docker-compose.yml`、`scripts/`（`edb7b72`）；合并 PR #2、#3、#4、#5、#7 作为交叉评审；本报告初稿（`de7d06a`）。
   - 李非凡：前端教学流程 `frontend/`、规约 `openspec/`、证据 `reports/`（`6883d5d`）；随机组卷与定时任务修复（`4dcd605`）、作业异步受理（`b3939f3`）、演示审计关联（`ab21097`）、检查脚本整合（`7c66f8d`）。
-  - 课程三角色由两人合并：规约与开发由各自负责的模块作者承担，验收由另一人评审并合入。详见 [docs/team.md](docs/team.md)。
+  - 课程三角色由两人合并：规约撰写者为李非凡；开发者为两人，按上面的模块划分；验收者为两人互验，陈志康合入李非凡的 PR，李非凡合入陈志康的 PR #6。详见 [docs/team.md](docs/team.md)。
 - Harness：Codex（模型版本待补，见 [AGENTS.md](AGENTS.md) 第 8 节）；规则文件 [AGENTS.md](AGENTS.md)、[backend/AGENTS.md](backend/AGENTS.md)、[frontend/AGENTS.md](frontend/AGENTS.md)。证据目录 `reports/`，索引见 [reports/README.md](reports/README.md)。
 - 本报告的命令于 2026-12-08 在分支 `li-feifan/final-report-restructure`（基于 `c506b3f`）上执行。
 
@@ -22,6 +22,7 @@ CampusClaw 面向高校课程的教师和学生：教师批改作业、组卷测
 | 规则文件，含七类核查表 | [AGENTS.md](AGENTS.md) 第 4 节，模块级规则见 `backend/AGENTS.md`、`frontend/AGENTS.md` |
 | 接口反例（SQL、XSS、CSRF 等 12 条） | [apitest/cases/security-negative.json](apitest/cases/security-negative.json)，说明见 [apitest/README.md](apitest/README.md) |
 | 审核记录与高风险三查 | `reports/review-01.md` 至 `review-04.md`、`reports/risk-*.md` |
+| 使用者走查记录 | [reports/feedback.md](reports/feedback.md)，原始记录在 `reports/feedback/` |
 | 压测脚本与报告 | [scripts/benchmark.js](scripts/benchmark.js)、[reports/bench.md](reports/bench.md) |
 | 检查命令编排与 CI 配置 | [Makefile](Makefile)、[scripts/check.py](scripts/check.py)、[.github/workflows/baseline.yml](.github/workflows/baseline.yml) |
 | 回归测试 | `backend/core/test_*.py`、`frontend/tests/`、`scripts/tests/` |
@@ -46,9 +47,9 @@ CampusClaw 面向高校课程的教师和学生：教师批改作业、组卷测
 | [02](reports/review-02.md) | AI 自审 + 回归 + 13 个 HTTP 请求 | 随机组卷：无题库分值的题能否按知识点抽取并冻结分值 | 抽到该题，交卷得分等于规则分值，题库原分值不变 | 旧规则排除此类题；修复后得分 7.50，题库分值仍为空 |
 | [03](reports/review-03.md) | 脚本（预演 39 个 HTTP 请求，修复后 40 个）+ AI 自审 | 演示审计：登录是否记录操作者，受理与后台完成是否共享请求号 | `actor_id` 非空，两事件请求号相同且耗时非 0 | 预演发现两处缺口；`ab21097` 修复后均符合 |
 | [04](reports/review-04.md) | AI 自审 + 回归 + 39 个 HTTP 请求 | 作业异步受理：202、状态可查、任务只对本人可见 | 202 与任务标识；同班他人、外班查任务 404 | 通过，迁移 0033 保留旧数据 |
-| [05](reports/simulated-user-walkthrough.md) | 3 个 AI 模拟使用者按 HTTP 走四步演示、越权与异常输入 | 状态码与文案是否符合 [docs/api.md](docs/api.md)；外班是否可探测资源存在 | 13 条发现；检索参数含 NUL 返回 500，已修复并加回归用例（`make check` 后端 282 项）；其余进任务清单 |
+| [05](reports/feedback.md) | 3 个使用者（AI 代理扮演）按 HTTP 走四步演示、越权与异常输入 | 状态码与文案是否符合 [docs/api.md](docs/api.md)；外班是否可探测资源存在；默认配置能否走通讲义主路径 | 外班与不存在的资源响应一致；讲义索引能 ready 并检索命中 | 发现 13 条，11 条已修复（其中 9 条加了回归测试，文档与 nginx 配置两项没有），2 条不是缺陷；`make check` 后端由 282 增到 361 项（含补写的缺失测试） |
 
-人工确认：仓库内没有"作者逐条核对后补一条用例或规则"的单独记录，四份记录如实写"无"。交叉评审只有另一名成员合入 PR 的合并提交（`a375de7`、`0c796f9`、`17cc8a5`），没有书面评审意见。
+人工确认：仓库内没有"作者逐条核对后补一条用例或规则"的单独记录，前四份记录如实写"无"；第 05 条的修复大多附了回归用例（文档与 nginx 配置两项除外），是人工确认后补的。交叉评审痕迹是另一名成员合入 PR 的合并提交（`a375de7`、`0c796f9`、`17cc8a5`），没有书面评审意见。验证情况的分级说明见 [reports/acceptance-independent-rerun.md](reports/acceptance-independent-rerun.md)。
 
 ## 4. 高风险三查
 
@@ -56,7 +57,7 @@ CampusClaw 面向高校课程的教师和学生：教师批改作业、组卷测
 
 - 并发：重复开考共用同一答卷，并行交卷只写一个评分版本；两个 worker 只有一方认领索引任务。[reports/risk-concurrency.md](reports/risk-concurrency.md)
 - 事务：入队失败时资料、文件和任务整体回滚；重建索引失败保留旧片段。[reports/risk-transaction.md](reports/risk-transaction.md)
-- 权限：同班学生查索引任务得 403 且不泄露任务元数据；撤权后工具执行被拒。[reports/risk-authz.md](reports/risk-authz.md)
+- 权限：非课程成员查别班资源得 404 且与不存在的资源一致，同班学生查索引任务得 403 且不泄露任务元数据；撤权后工具执行被拒。[reports/risk-authz.md](reports/risk-authz.md)
 
 ## 5. 门禁与演示
 
@@ -66,13 +67,13 @@ make check            # 迁移漂移、后端回归、前端测试与构建
 make check-security   # gitleaks、pip-audit、npm audit（需 gitleaks 8.30.1、pip-audit 2.10.1）
 ```
 
-- `make check`：2026-12-08 退出码 0，脚本 22 项、后端 282 项、前端 165 项（34 个文件）通过。
-- `make check-security`：退出码 0，gitleaks 无命中，四份 Python 锁文件无已知漏洞，npm 为 1 个低危、3 个中危，无高危。
+- `make check`：2026-12-08 退出码 0，脚本 26 项、后端 361 项、前端 185 项（38 个文件）通过。
+- `make check-security`：退出码 0，gitleaks 无命中，四份 Python 锁文件无已知漏洞，npm 2 低危 3 中危、无高危。
 - 先红后绿：[reports/gate-red-green.md](reports/gate-red-green.md)。旧版 `scan_forum_reminders.py` 上同一组回归退出 1，当前版退出 0，文件内附 2026-12-08 的终端输出。
-- 端到端冒烟：`python3 scripts/smoke.py --sandbox --retain-fixtures --output reports/smoke-new-run.local.json`，40 个请求符合预期，提交任务轮询为 pending、pending、succeeded。
-- CI 配置在 [.github/workflows/baseline.yml](.github/workflows/baseline.yml)，依次执行 `make check`、`make check-security`、OpenSpec 校验和镜像构建。远端运行因 GitHub 账号账单锁定从未启动，main 分支保护未启用，所以目前只有本地门禁，没有"CI 拦截合入"的证据。[reports/pipeline.md](reports/pipeline.md)
+- 公网访问：已完成。`make tunnel` 用 Cloudflare 隧道把本机服务暴露为上面的公网地址，从该地址走通四步演示（登录 200、检索命中并带来源、提交 202 后轮询到 succeeded、外班访问 404），经隧道访问 `/admin/` 被拒。输出与限制见 [reports/public-deployment.md](reports/public-deployment.md)。地址在隧道重启后会变，服务在本机运行，关机即不可用。
+- CI：配置在 [.github/workflows/baseline.yml](.github/workflows/baseline.yml)，依次执行 `make check`、`make check-security`、OpenSpec 校验和镜像构建，各步骤已在本机逐步跑通。仓库此前因 GitHub 账号账单锁定，35 次远端运行都在几秒内失败；仓库转到新账号后还没有运行记录，main 分支保护也未启用，所以"CI 拦截合入"还没有证据。[reports/pipeline.md](reports/pipeline.md)
 - 演示录屏：已录制，下载地址见抬头；脚本见 [docs/demo.md](docs/demo.md)。
-- 独立复跑：另一名成员已按 [docs/demo.md](docs/demo.md) 独立复跑并确认无问题，记录见 [reports/acceptance-independent-rerun.md](reports/acceptance-independent-rerun.md)。
+- 交叉验证：另一名成员已按 [docs/demo.md](docs/demo.md) 独立复跑并确认无问题；当时没有留存原始记录，说明见 [reports/acceptance-independent-rerun.md](reports/acceptance-independent-rerun.md)。
 
 ## 6. 复盘
 
@@ -80,4 +81,4 @@ make check-security   # gitleaks、pip-audit、npm audit（需 gitleaks 8.30.1�
 
 ## 未完成项
 
-公网部署（缺域名、服务器和受信证书，课程要求公网访问）、远端绿色 CI 与 main 分支保护、至少 3 名真实使用者的反馈（[reports/feedback.md](reports/feedback.md) 目前 0 条真人记录，3 次 AI 模拟走查另存为 [reports/simulated-user-walkthrough.md](reports/simulated-user-walkthrough.md)，不计入真人数量）。依据与待办见 [docs/decisions.md](docs/decisions.md)。
+远端绿色 CI 与 main 分支保护（仓库转移后待推送触发并由所有者设置）。使用者反馈由 AI 代理扮演，没有真人记录，见 [reports/feedback.md](reports/feedback.md) 末尾说明。
