@@ -4,11 +4,11 @@
 
 | 项 | 内容 |
 | --- | --- |
-| 公网地址 | `https://blake-pipes-medicaid-phi.trycloudflare.com`（以 `make tunnel` 的输出为准） |
+| 公网地址 | `https://davidson-frontpage-freely-python.trycloudflare.com`（2026-12-09 重新部署，以 `make tunnel` 的输出为准；2026-12-08 的地址 `blake-pipes-medicaid-phi.trycloudflare.com` 已失效） |
 | 方式 | 本机 `make up` 启动 11 个容器，`cloudflared` 把 `http://localhost:5174`（Nginx 前端，反代后端）映射到 `*.trycloudflare.com`，Cloudflare 终止 HTTPS |
 | 版本与校验 | cloudflared 2026.12.0，二进制 SHA-256 `55a73f40dfac9bee4a3bde83d8e8ff9364ba35816c4921adca949dc4fb9ba3ef`，与官方发布页公布值一致 |
 | 模型 | mock（演示模式）；讲义索引使用本地哈希向量，不调用外部服务 |
-| 账号 | 教师 1 个、A 班学生 1 个、B 班学生 1 个，合成账号；凭据不入库，提交时单独提供 |
+| 账号 | 2026-12-09 起：教师 1 个、学生 1 个（均加入「演示课程A：量子计算导论」），合成账号；2026-12-08 的库有教师 1、A 班学生 1、B 班学生 1。凭据不入库，提交时单独提供 |
 
 ## 复现
 
@@ -42,6 +42,20 @@ student courses 200 ['演示课程A：量子计算导论']
 - 经隧道访问 `/admin/` 返回 404：`frontend/nginx.conf` 对带 `Cf-Connecting-Ip` 头的请求拒绝管理后台。后台只能从本机 `http://localhost:5174/admin/` 访问。
 
 复跑：`python3 scripts/verify_public.py --base https://<地址> --creds <账号文件>`（或 `make verify-public BASE=https://<地址> CREDS=<账号文件>`），账号文件放在仓库外；脚本逐步打印 ok 或 FAIL，任一步失败时退出码非 0。
+
+## 2026-12-09 重新部署与账号
+
+机器上重新构建并启动了整套服务，隧道地址随之改变。以下是这次实际执行的事项；没有重跑四步演示，也没有重跑 `scripts/verify_public.py`（新库没有 B 班学生、讲义和作业）。
+
+| 项 | 内容 |
+| --- | --- |
+| 环境 | 宿主机的 Docker 桥接网络没有外网，镜像构建走 `network: host`，Python 依赖用清华 PyPI 镜像，前端依赖用 npmmirror；这些配置放在仓库外的临时 compose 覆盖文件里，没有入库 |
+| 启动 | 11 个容器 healthy，本机 `/health/live/` 返回 200 |
+| 隧道 | `make tunnel` 打印 `https://davidson-frontpage-freely-python.trycloudflare.com` |
+| 账号创建 | 新库已完整启动过，`seed_acceptance` 按规则拒绝执行，所以走产品的验证码注册：验证码从本机 Mailpit 读取，教师的 `can_create_course` 在后端容器里置位（与兑换教师邀请码的效果相同），再由教师通过 `POST courses/` 建课，学生用课程码加入。邮箱不入库（原因见下文暴露面检查），姓名带“（合成）”，密码随机生成，写在仓库外的权限 600 文件里 |
+| 公网实测 | 教师登录 200、课程列表 200（角色 teacher）；学生登录 200、课程列表 200（角色 student）；错误口令登录 400；`/health/` 200；`/` 200；`/admin/` 404 |
+
+这是自测，没有队友独立验收。
 
 ## 限制
 

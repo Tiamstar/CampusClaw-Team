@@ -1,7 +1,7 @@
 # CampusClaw 项目报告
 
 - 项目与小组：CampusClaw（高校课程教学平台），两人小组：陈志康、李非凡。
-- 仓库：https://github.com/zhaosimuyunyu/CampusClaw-Team　公网地址：https://blake-pipes-medicaid-phi.trycloudflare.com（Cloudflare 隧道，见第 5 节）　演示录屏下载地址：https://disk.pku.edu.cn/link/AAC07A9B88CF6D41B481D6334D3B750F1C （文件名「演示录屏-3分钟.mp4」，有效期至 2027-01-08 01:40）
+- 仓库：https://github.com/zhaosimuyunyu/CampusClaw-Team　公网地址：https://davidson-frontpage-freely-python.trycloudflare.com（Cloudflare 隧道，见第 5 节）　演示录屏下载地址：https://disk.pku.edu.cn/link/AAC07A9B88CF6D41B481D6334D3B750F1C （文件名「演示录屏-3分钟.mp4」，有效期至 2027-01-08 01:40）
 - 分工（以提交为据；git 作者 `Zhikang Chen`、`志康 陈` 为陈志康，`Tiamstar`、`Li Feifan` 为李非凡）：
   - 陈志康：后端与部署基座 `backend/`、`deploy/`、`docker-compose.yml`、`scripts/`（`edb7b72`）；合并 PR #2、#3、#4、#5、#7 作为交叉评审；本报告初稿（`de7d06a`）。
   - 李非凡：前端教学流程 `frontend/`、规约 `openspec/`、证据 `reports/`（`6883d5d`）；随机组卷与定时任务修复（`4dcd605`）、作业异步受理（`b3939f3`）、演示审计关联（`ab21097`）、检查脚本整合（`7c66f8d`）。
