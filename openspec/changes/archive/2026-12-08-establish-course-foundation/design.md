@@ -117,8 +117,8 @@
 | 后端镜像为单阶段构建，以 root 运行 | `backend/Dockerfile` 无多阶段、无 `USER` | 现状如实记录；不做多阶段与非 root，已从 DLV-004 移出（见 proposal 的 Non-goals） |
 | 后端镜像包含全部源码与测试 | Python 应用必须带源码；前端镜像是多阶段，仅含 `dist` | 课程"镜像无源码"只能对前端成立；在 DLV-004 中按"无密钥"判定，源码项记为已知偏差 |
 | `sandbox-runner` 挂载 `/var/run/docker.sock` | `docker-compose.yml` | 仅供本地与受控部署；生产暴露前需改为受限执行方案，记入 Open Questions |
-| CI 配置存在但远端尚无成功运行 | 仓库已于 2026-12-08 转到新账号，转移前的运行均因账号账单锁定失败，转移后尚无运行，见 [流水线记录](../../../../reports/pipeline.md) | tasks 4.7 未勾选；各步骤已在本机逐步跑过 |
-| main 分支保护未启用 | 需仓库所有者在 Settings → Branches 设置必需状态检查 | tasks 4.8 未勾选 |
+| CI 配置存在但远端尚无成功运行 | 仓库已于 2026-12-08 转到新账号，转移前的运行均因账号账单锁定失败，转移后尚无运行，见 [流水线记录](../../../../reports/pipeline.md) | tasks 4.7 未勾选；各步骤已在本机逐步跑过 |（2026-12-09 更新：远端 CI 已在 PR #10 与 main 上成功运行 4 次，tasks 4.7 已勾选，见 reports/pipeline.md。）
+| main 分支保护未启用 | 需仓库所有者在 Settings → Branches 设置必需状态检查 | tasks 4.8 未勾选 |（2026-12-09 更新：分支保护已由所有者启用，规则项未入库，tasks 4.8 按所有者陈述勾选。）
 | 公网地址不固定、依赖本机运行 | Quick Tunnel 无账号，`cloudflared` 重启后地址变化；关机或断网即不可用；隧道访客在后端看来来源相同，限流计数共用；注册验证码发本机 Mailpit，公网访客只能用演示账号；模型为 mock | 仅作演示用途；固定地址需域名与命名隧道，或改用 Caddy 备选方案（D9）；见 reports/public-deployment.md |
 | 外班 404 与 403 的划分依赖每个视图正确调用成员判定 | 新增接口若漏用 `require_member` 或手写 403，会重新泄露存在性 | `core.test_error_contract` 以端点清单逐条对照存在与不存在的对象；新增接口须加入该清单 |
 | 异步受理的"成功"只代表附件可用 | `process_submission` 不调用模型 | 在 FND-004 场景中明确，避免被误读为已批改 |

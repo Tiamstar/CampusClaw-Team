@@ -2,7 +2,7 @@
 
 写给要查规约或要归档变更的成员：`openspec/specs/` 放已归档的长期规约，这里列出每个 capability 的来源，并说明以后一个 change 怎样归档。
 
-2026-12-08 由仓库所有者决定，执行 `openspec archive` 把 8 个 change 一并归档：生成 19 个 capability、共 89 条 Requirement，`openspec validate --all --strict --no-interactive` 通过 19 项。归档时规约格式合法，但有 3 项任务未勾选（见下表），也不等于每个 change 都完成了独立验收：各 change 的独立验收目前只有组员陈述（2026-12-08），没有原始记录，见 [reports/acceptance-independent-rerun.md](../../reports/acceptance-independent-rerun.md)。
+2026-12-08 由仓库所有者决定，执行 `openspec archive` 把 8 个 change 一并归档：生成 19 个 capability、共 89 条 Requirement，`openspec validate --all --strict --no-interactive` 通过 19 项。归档时规约格式合法，但有 3 项任务未勾选（4.8、4.9、5.3）；其中 4.8 与 5.3 已在 2026-12-09 按仓库所有者陈述勾选，现为 214/215 项已勾选、1 项未勾选（见下表），也不等于每个 change 都完成了独立验收：各 change 的独立验收目前只有组员陈述（2026-12-08），没有原始记录，见 [reports/acceptance-independent-rerun.md](../../reports/acceptance-independent-rerun.md)。
 
 本学期未实现的能力（E2 课堂互动、E6 完整预览与笔记、E7 中除成绩通知以外的部分）已按“没有实现就不保留”的原则移出 OpenSpec，不再有对应的 change；`tasks.md` 的勾选只反映仓库里已有测试或运行记录的事实。
 
@@ -45,19 +45,21 @@ change 目录用动词加名词的无日期名；归档时由工具加日期前�
 
 各 change 的 Requirement 数：`add-core-teaching-loop` 21、`establish-course-foundation` 21、`exam-bank-agent` 6、`homework-review` 5、`import-personal-baseline` 4、`security-math` 4、`teaching-skill-catalog` 3、`ux-foundation` 25。Requirement ID 到代码、测试与证据的对应见 [docs/requirements-traceability.md](../../docs/requirements-traceability.md)。
 
-## 归档时仍未勾选的任务
+## 归档时未勾选的任务
 
-| 任务 | change | 缺什么 |
+归档时有 3 项未勾选，现状如下。8 个 `tasks.md` 合计 215 项任务，已勾选 214 项。
+
+| 任务 | change | 现状 |
 | --- | --- | --- |
-| 4.8 | `establish-course-foundation` | 启用 main 分支保护，必需状态检查为 `check` 作业；需仓库所有者在 Settings → Branches 设置，目前未启用 |
-| 4.9 | `establish-course-foundation` | CI 上由缺陷触发的红色运行记录；绿色运行 #36 已有，转移前 35 次失败是账单锁定，不能当作红屏 |
-| 5.3 | `import-personal-baseline` | 同 4.8（与 DLV-003 为同一件事） |
+| 4.8 | `establish-course-foundation` | 已勾选（2026-12-09）：仓库所有者确认 main 分支保护已启用；必需状态检查与审批人数等规则项未核对，规则页截图未入库，以 GitHub Settings → Branches 为准 |
+| 4.9 | `establish-course-foundation` | 仍未勾选：缺 CI 上由缺陷触发的红色运行记录；绿色运行 #36 至 #39 已有，转移前 35 次失败是账单锁定，不能当作红屏 |
+| 5.3 | `import-personal-baseline` | 已勾选（2026-12-09）：同 4.8（与 DLV-003 为同一件事） |
 
-CI 远端成功运行已有：2026-12-08 PR #10 上的运行 #36（Success，8 分 13 秒），见 [reports/pipeline.md](../../reports/pipeline.md)。这几项没有完成，因此“CI 阻止不合格代码合入”仍没有证据。公网访问通过 Cloudflare 隧道完成，地址会变且依赖本机运行，固定域名不在本学期范围。
+CI 远端成功运行已有 4 次（均为 Success）：#36（PR #10 opened，8 分 13 秒）、#37（手动触发于 `407612e`）、#38（PR #10 synchronize，7 分 11 秒）、#39（push 到 `main`，提交 `2972898`，7 分 16 秒），读自 GitHub Actions 页面，日期 2026-12-09，见 [reports/pipeline.md](../../reports/pipeline.md)。分支保护已启用但规则项未入库，没有“CI 失败时合入被拦住”的演示记录，因此“CI 阻止不合格代码合入”仍没有可复查的证据。公网访问通过 Cloudflare 隧道完成，地址会变且依赖本机运行，固定域名不在本学期范围。
 
 ## 以后归档一个 change 的条件
 
-1. `tasks.md` 中本 change 范围内的任务全部为 `[x]`，且每条 `evidence:` 能打开；不适用的任务写明原因后删除，不能留空勾选。本次 2026-12-08 归档是例外：4.8、4.9、5.3 未勾选即归档，原因见上表。
+1. `tasks.md` 中本 change 范围内的任务全部为 `[x]`，且每条 `evidence:` 能打开；不适用的任务写明原因后删除，不能留空勾选。本次 2026-12-08 归档是例外：4.8、4.9、5.3 未勾选即归档（4.8、5.3 已于 2026-12-09 补勾），原因见上表。
 2. 非主实现者按 [docs/acceptance.md](../../docs/acceptance.md) 在独立环境验收，并用 [docs/templates/acceptance-record.md](../../docs/templates/acceptance-record.md) 登记。目前登记的只有组员陈述，原始输出待补；补齐前这一条只算“有口头结论”。
 3. 每个 `spec.md` 以 `## Purpose` 开头且不少于 50 字。缺失时归档会生成占位的 Purpose，随后 `validate --strict` 会失败。
 4. 变更涉及的 PR 已由另一名成员评审并合入 main。

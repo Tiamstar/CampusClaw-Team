@@ -114,14 +114,14 @@
   - verify: `docker compose run --rm --no-deps backend python manage.py test core.test_scheduled_tasks --noinput`
   - evidence: reports/gate-red-green.md, reports/review-01.md, reports/security-baseline.md
 - [x] 4.7 DLV-003 CI 在远端成功运行一次
-  - verify: `gh run view 48109377132 --json conclusion --jq .conclusion` 输出 `success`
-  - evidence: GitHub Actions 运行 #36「Baseline checks and images」，由 PR #10（li-feifan/final-report-restructure 到 main）触发，结论 Success，用时 8 分 13 秒，https://github.com/zhaosimuyunyu/CampusClaw-Team/actions/runs/48109377132 ；步骤为 checkout、安装安全工具、构建后端、`make check`、`make check-security`、OpenSpec 校验、构建交付镜像并冒烟。转移前 35 次运行（#1 至 #35）全部因账号账单锁定失败，每次 3 至 5 秒，见 reports/pipeline.md。这是 PR 分支上的运行，合入后 main 上的 push 运行尚无记录
-- [ ] 4.8 DLV-003 启用 main 分支保护，必需状态检查为 baseline 的 `check` 作业
-  - verify: `gh api repos/zhaosimuyunyu/CampusClaw-Team/branches/main/protection --jq '.required_status_checks.contexts'` 含 `check`
-  - 原因：分支保护未启用（尚无所有者确认），需仓库所有者在 Settings → Branches 设置；因此“CI 拦截合入”仍没有证据
+  - verify: `gh run view 48109377132 --json conclusion --jq .conclusion` 与 `gh run view 48121260951 --json conclusion,event,headBranch` 的 `conclusion` 均为 `success`（后者 `event` 为 `push`、`headBranch` 为 `main`）
+  - evidence: GitHub Actions 运行 #36「Baseline checks and images」，由 PR #10（li-feifan/final-report-restructure 到 main）触发，结论 Success，用时 8 分 13 秒，https://github.com/zhaosimuyunyu/CampusClaw-Team/actions/runs/48109377132 ；步骤为 checkout、安装安全工具、构建后端、`make check`、`make check-security`、OpenSpec 校验、构建交付镜像并冒烟。转移前 35 次运行（#1 至 #35）全部因账号账单锁定失败，每次 3 至 5 秒，见 reports/pipeline.md。2026-12-09 补记：转移后连续 4 次运行全部 Success（读自公开的 GitHub Actions 页面，2026-12-09）：#36 PR #10 opened，#37 workflow_dispatch（`407612e`，id 48111370277），#38 PR #10 synchronize（7 分 11 秒，id 48119995334），#39 push 到 `main`（提交 `2972898`，7 分 16 秒，id 48121260951，https://github.com/zhaosimuyunyu/CampusClaw-Team/actions/runs/48121260951 ）。因此 `main` 上的 push 运行已有记录
+- [x] 4.8 DLV-003 启用 main 分支保护，必需状态检查为 baseline 的 `check` 作业
+  - verify: `gh api repos/zhaosimuyunyu/CampusClaw-Team/branches/main/protection --jq '.required_status_checks.contexts'` 含 `check`（该命令未在仓库记录中执行）
+  - evidence: 仓库所有者于 2026-12-09 确认已启用（原话“CI 和分支保护已经搞完”），按所有者陈述勾选。规则项（必需状态检查是否为 `check`、审批人数、是否拒绝直接推送）未核对，规则页截图未入库，以 GitHub Settings → Branches 为准；`main` 上的运行 #39 来自直接推送（提交 `2972898`，2026-12-08 17:41 UTC），本记录不据此判断规则内容；“CI 拦截合入”仍没有演示记录
 - [ ] 4.9 DLV-003 在 CI 上各留一次红与绿的运行记录
   - verify: `gh run list --workflow baseline.yml --json conclusion,headSha --limit 5`
-  - 原因：绿色记录已有（#36，见 4.7）；红色记录没有：转移前 35 次失败是账单锁定，没有执行任何步骤，不是缺陷触发的红，不能当作红屏记录。需要故意提交一处缺陷触发 CI 变红，再修复变绿
+  - 原因：绿色记录已有（#36 至 #39，见 4.7）；红色记录没有：转移前 35 次失败是账单锁定，没有执行任何步骤，不是缺陷触发的红，不能当作红屏记录。需要故意提交一处缺陷触发 CI 变红，再修复变绿
 - [x] 4.10 DLV-004 Compose 一键启动与健康检查
   - verify: `python scripts/setup_local.py && docker compose up -d --wait && curl -fsS http://localhost:5174/health/`
   - evidence: reports/boot-reproduce.md, reports/demo-rehearsal-20261206.md

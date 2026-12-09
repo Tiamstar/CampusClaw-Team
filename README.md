@@ -104,8 +104,8 @@ make up
 | 项目 | 状态 | 依据 |
 | --- | --- | --- |
 | 公网访问 | 已完成：Cloudflare 隧道，从公网走通四步演示。地址在隧道重启后会变；服务在本机运行，关机即不可用 | [reports/public-deployment.md](reports/public-deployment.md) |
-| 远端 CI | 工作流已配置并在本机逐步跑通；仓库转移到新账号后，PR #10 上的运行 #36 成功（8 分 13 秒）。转移前 35 次运行因账号账单锁定失败 | [reports/pipeline.md](reports/pipeline.md) |
-| main 分支保护 | 未启用，需仓库所有者在 Settings → Branches 设置 | [reports/pipeline.md](reports/pipeline.md) |
+| 远端 CI | 工作流已配置并在本机逐步跑通；仓库转移到新账号后连续 4 次远端运行全部成功（#36 至 #39，含 PR #10 和 push 到 `main`）。转移前 35 次运行因账号账单锁定失败 | [reports/pipeline.md](reports/pipeline.md) |
+| main 分支保护 | 已由仓库所有者启用；具体规则项以 GitHub Settings → Branches 为准，规则页截图未入库 | [reports/pipeline.md](reports/pipeline.md) |
 | 交叉验证 | 两位成员对每项重大功能做过交叉验证，另一名成员已独立复跑并确认无问题；当时没有原始记录 | [reports/acceptance-independent-rerun.md](reports/acceptance-independent-rerun.md) |
 | 使用者反馈 | 3 名使用者（由 AI 代理扮演）的完整会话与 13 条发现的处理结果 | [reports/feedback.md](reports/feedback.md) |
 | E2 课堂互动、E6 完整预览与笔记、E7 统一通知与日程 | 未实现，规约已移除；成绩通知与复习待办已实现 | [docs/decisions.md](docs/decisions.md) |

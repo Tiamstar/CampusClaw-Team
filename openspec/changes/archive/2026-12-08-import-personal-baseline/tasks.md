@@ -69,17 +69,18 @@
   - verify: `gh pr view 1 --json state,mergedAt`
   - evidence: reports/pipeline.md
 - [x] 5.2 BASE-003 `baseline.yml` 在 GitHub 上成功运行一次。
-  - verify: `gh run view 48109377132 --json conclusion --jq .conclusion`（期望输出 `success`）
-  - evidence: GitHub Actions 运行 #36，PR #10 触发，Success，用时 8 分 13 秒，https://github.com/zhaosimuyunyu/CampusClaw-Team/actions/runs/48109377132 ；转移前 35 次运行因账号账单锁定失败，见 reports/pipeline.md。与 `establish-course-foundation` 的任务 4.7 为同一件事。这是 PR 分支上的运行，main 上的 push 运行合入后才有
-- [ ] 5.3 main 分支保护启用并要求 CI 检查通过。原因：分支保护未启用，需所有者设置（Settings → Branches）；因此“CI 拦截合入”没有证据。与 DLV-003 任务 4.8 为同一件事，在 `establish-course-foundation` 处理。
-  - verify: `gh api repos/{owner}/{repo}/branches/main/protection --jq .required_status_checks.contexts`
+  - verify: `gh run view 48109377132 --json conclusion --jq .conclusion` 与 `gh run view 48121260951 --json conclusion --jq .conclusion`（期望均输出 `success`）
+  - evidence: GitHub Actions 运行 #36，PR #10 触发，Success，用时 8 分 13 秒，https://github.com/zhaosimuyunyu/CampusClaw-Team/actions/runs/48109377132 ；2026-12-09 补记：`main` 上的 push 运行 #39（提交 `2972898`，Success，7 分 16 秒）https://github.com/zhaosimuyunyu/CampusClaw-Team/actions/runs/48121260951 ，另有 #37、#38 也为 Success。转移前 35 次运行因账号账单锁定失败，见 reports/pipeline.md。与 `establish-course-foundation` 的任务 4.7 为同一件事
+- [x] 5.3 main 分支保护启用并要求 CI 检查通过。与 DLV-003 任务 4.8 为同一件事，在 `establish-course-foundation` 处理。
+  - verify: `gh api repos/{owner}/{repo}/branches/main/protection --jq .required_status_checks.contexts`（该命令未在仓库记录中执行）
+  - evidence: 仓库所有者于 2026-12-09 确认已启用，按所有者陈述勾选；规则项未核对，规则页截图未入库，“CI 拦截合入”仍没有演示记录。详见 `establish-course-foundation` 任务 4.8
 
 ## 6. 校验与归档
 
 - [x] 6.1 `openspec validate import-personal-baseline --strict` 通过。
   - verify: `npx --yes --package=@fission-ai/openspec@1.15.0 openspec validate import-personal-baseline --strict --no-interactive`
   - evidence: 2026-12-08 本地运行，退出码 0（命令输出 `Change 'import-personal-baseline' is valid`）
-- [x] 6.2 归档（`openspec archive`）。前置的补测试（1.3）已完成；5.3（main 分支保护）未完成，带着这一项归档。2026-12-08 由仓库所有者决定并执行，8 个 change 一并归档。
+- [x] 6.2 归档（`openspec archive`）。前置的补测试（1.3）已完成；5.3（main 分支保护）当时未完成，带着这一项归档（2026-12-09 已按所有者陈述勾选）。2026-12-08 由仓库所有者决定并执行，8 个 change 一并归档。
   - verify: `npx --yes --package=@fission-ai/openspec@1.15.0 openspec archive import-personal-baseline -y && ls openspec/specs/baseline-delivery/spec.md`
   - evidence: openspec/changes/archive/2026-12-08-import-personal-baseline/，生成 openspec/specs/baseline-delivery/spec.md；`openspec validate --all --strict --no-interactive` 通过（19 项）
 

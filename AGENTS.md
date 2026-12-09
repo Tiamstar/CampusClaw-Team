@@ -33,7 +33,7 @@
 - 门禁命令：`make check`（迁移漂移、后端回归、前端测试与构建）与 `make check-security`（密钥扫描、依赖审计）退出码均为 0；`openspec validate --all --strict` 通过。
 - 先红后绿：修复缺陷或补门禁时，先在改动前的代码上跑出失败（记录改坏位置与红屏退出码），再给出修复提交号和绿屏退出码 0，写入 [reports/gate-red-green.md](reports/gate-red-green.md)。
 - 安全或数据一致性修复必须带一个能复现旧问题的回归用例。
-- CI 配置在 `.github/workflows/baseline.yml`；main 分支保护需仓库管理员设置，状态见 [reports/pipeline.md](reports/pipeline.md)。
+- CI 配置在 `.github/workflows/baseline.yml`；main 分支保护已由仓库所有者启用（规则项未入库），状态见 [reports/pipeline.md](reports/pipeline.md)。
 
 ## 4. 七类核查表
 
@@ -71,7 +71,7 @@ AI 自审、脚本、人工确认三类手段分别登记。核查按四步拆�
 - 未上报的用量记为未知，不补 0；演示调用不计入真实服务证据。
 - 性能数据写明测试规模（VU 数、时长、账号数），单账号结果不外推为多人容量。
 - 注入失败的结果只说明失败控制生效，不说明模型能抵抗注入；存储原文与页面渲染结论分别验证。
-- 未完成的项目（如 main 分支保护）写明缺什么、谁来做，不勾选、不写“通过”。
+- 未完成的项目（如 CI 上由缺陷触发的红色运行）写明缺什么、谁来做，不勾选、不写“通过”。
 - 修复前的失败记录和复测记录都保留，不合并成一条。
 
 ## 7. 数据与密钥

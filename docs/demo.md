@@ -148,7 +148,7 @@ rm -rf "$red_dir"
 | 0:00–0:20 | 仓库首页和终端 `git rev-parse HEAD` | CampusClaw 面向高校教师和学生：教师发布作业、复核 AI 批改建议后才公开成绩，学生可查提交处理进度。报出仓库地址、提交号、两名成员的分工（见 [team.md](team.md)） |
 | 0:20–1:20 | 终端依次运行：`make check`、`make check-security`、先红后绿的两条 `docker compose run`、三查的命令 | 每条命令先出现命令行，结果画面停留约 2 秒，退出码用 `echo` 打出。`make check` 和三查耗时长，录制时快进（右下角字幕"快进 ×N"），保留命令与最后的汇总和退出码；红屏退出 1、绿屏退出 0 必须同屏可见 |
 | 1:20–2:40 | 浏览器或手机：学生登录 → 提交作业（202 与任务号）→ 状态 pending 到 succeeded → 换课程 B 学生下载课程 A 讲义得 404 → 教师登录复核并发布 → 终端 `audit_events` 回查请求号 | 登录凭据和令牌用遮挡盖住，只保留状态码、任务号和请求号；轮询若直接到 succeeded，旁白如实说明 running 由回归用例断言 |
-| 2:40–3:00 | `report.md` 与 `reports/` 目录 | 一句话收尾：证据与命令都在 `report.md` 和 `reports/`，未完成项（main 分支保护等）直接说出 |
+| 2:40–3:00 | `report.md` 与 `reports/` 目录 | 一句话收尾：证据与命令都在 `report.md` 和 `reports/`，未完成项（AI 代理扮演的使用者反馈、独立复跑无原始记录、临时隧道地址）直接说出 |
 
 录制注意：
 
@@ -175,7 +175,7 @@ rm -rf "$red_dir"
 | 项 | 状态 | 说明 |
 | --- | --- | --- |
 | 公网访问 | 已完成，Cloudflare 隧道 | 四步演示已从公网地址走通，见 [reports/public-deployment.md](../reports/public-deployment.md) |
-| 录屏 | 已完成 | 下载链接待填入 `report.md` 抬头 |
+| 录屏 | 已完成 | 已上传（文件「演示录屏-3分钟.mp4」，有效期至 2027-01-08 01:40），下载地址在 `report.md` 抬头 |
 | 队友独立复跑 | 已完成，无原始记录 | 见 [reports/acceptance-independent-rerun.md](../reports/acceptance-independent-rerun.md) |
 | 使用者反馈 | 3 名使用者，由 AI 代理扮演 | 见 [reports/feedback.md](../reports/feedback.md) |
 | 手机端实际演示 | 未做；只有桌面端与浏览器视口模拟 | 用手机访问公网地址即可补上 |

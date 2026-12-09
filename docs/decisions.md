@@ -17,6 +17,7 @@
 | 2026-11-04 | 内置技能目录从通用开发、部署、设计类技能改为教学技能目录：18 项，13 项改编自 MIT 许可的公开技能，5 项自建（其中 2 项 2026-11-17 加入） | 调研记录没有写明替换原因；目的是让内置技能对应教学场景 | 选型与许可见 [research/teaching-skills.md](research/teaching-skills.md) |
 | 2026-12-08 | 通过 Cloudflare 隧道完成公网访问 | 没有服务器、域名和受信证书，隧道不需要这三项；`cloudflared` 把本机 `localhost:5174` 映射为 `*.trycloudflare.com` 地址，由 Cloudflare 终止 HTTPS | 已从公网地址走通四步演示（见 [reports/public-deployment.md](../reports/public-deployment.md)）。限制：地址在隧道重启后会变；服务在本机运行；隧道访客限流来源相同；注册验证码发本机 Mailpit，公网访客只能用演示账号；模型为 mock。备选的 Caddy 生产 HTTPS 方案（`deploy/compose.production.yml`、`deploy/Caddyfile`）保留，本次未使用，见 [deployment.md](deployment.md)。AC-D01 的完成情况见 [acceptance.md](acceptance.md) |
 | 2026-12-08 | 文档按"一个事实一处定义"重组：状态与缺口只写在 README 的状态表和 acceptance.md，规则只写在 AGENTS.md | 旧文档把同一结论在八个以上文件里重复，口径互相矛盾 | 旧的各功能 `*-delivery.md`、`ux-*.md`、`acceptance-plan.md` 等并入新文档，索引见 [README.md](README.md) |
+| 2026-12-09 | 仓库所有者启用 main 分支保护；演示录屏上传到北大网盘，下载地址写入 `report.md` 抬头 | DLV-003 要求 main 必须在检查通过后才能合入；答辩由录屏承担演示，需要可下载的链接 | 保护规则的具体项（必需状态检查名称、审批人数）以 GitHub Settings → Branches 为准，规则页截图未入库，所以 DLV-003 的“分支保护”场景仍记为缺证据，见 [requirements-traceability.md](requirements-traceability.md)。录屏链接有效期至 2027-01-08 01:40，到期后需重新上传并更新抬头 |
 
 ## 未决事项
 

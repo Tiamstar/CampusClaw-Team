@@ -23,6 +23,21 @@ push 运行 `41791073786` 与 PR 运行 `41791217616` 均在开始执行步骤�
 ## 2026-12-08 更新：仓库转移后的状态
 
 - 仓库已从 `Tiamstar/CampusClaw-Team` 转到 `zhaosimuyunyu/CampusClaw-Team`，旧地址自动跳转。转移前 Actions 页共 35 次运行（#1 至 #35），全部失败且每次只用 3 至 5 秒，是账号账单锁定的症状。
-- 转移后推送分支并创建 PR #10（`li-feifan/final-report-restructure` 到 `main`，8 个提交）触发了运行 #36「Baseline checks and images」：结论 Success，用时 8 分 13 秒，[运行页](https://github.com/zhaosimuyunyu/CampusClaw-Team/actions/runs/48109377132)。步骤为检出、安装安全工具、构建后端、`make check`、`make check-security`、OpenSpec 校验、构建交付镜像并冒烟。这是 PR 分支上的第一次远端绿色运行；main 上的 push 运行要合入后才有，CI 上由缺陷触发的红色运行也没有记录（转移前 35 次失败是账单锁定，不是缺陷）。
+- 转移后推送分支并创建 PR #10（`li-feifan/final-report-restructure` 到 `main`，8 个提交）触发了运行 #36「Baseline checks and images」：结论 Success，用时 8 分 13 秒，[运行页](https://github.com/zhaosimuyunyu/CampusClaw-Team/actions/runs/48109377132)。步骤为检出、安装安全工具、构建后端、`make check`、`make check-security`、OpenSpec 校验、构建交付镜像并冒烟。这是转移后的第一次远端绿色运行；之后的运行见文末「2026-12-09 更新」。CI 上由缺陷触发的红色运行没有记录（转移前 35 次失败是账单锁定，不是缺陷）。
 - 转移前，工作流的每一步已在本机实际跑过：`make check`（退出 0）、`make check-security`（退出 0）、OpenSpec 校验（9 个 change 通过，之后变为 8 个）、镜像构建、`scripts/smoke.py --sandbox`（40 个请求符合预期）。本次把 `timeout-minutes` 从 30 放宽到 60：后端测试约 8 分钟，加上沙箱镜像构建，托管机上可能超过 30 分钟。
-- main 分支保护未启用：在新仓库 Settings → Branches 给 `main` 加规则，要求 PR 和 1 名审批；"必须通过 CI"一项要等 CI 至少运行一次才能选择检查名，现在运行 #36 已存在，可以选择 `check` 作业。所有者尚未设置，所以"CI 拦截合入"仍没有证据。
+- main 分支保护：写本节时尚未启用；2026-12-09 的状态见下节。
+
+## 2026-12-09 更新：远端 CI 连续 4 次成功，main 分支保护已启用
+
+以下 4 次运行的结论、触发方式和用时读自公开的 GitHub Actions 页面（读取日期 2026-12-09），工作流均为 `.github/workflows/baseline.yml` 的「Baseline checks and images」。转移前的 35 次失败（#1 至 #35）保留为历史。
+
+| 运行 | 触发 | 对象 | 结论 | 用时 | 运行页 |
+| --- | --- | --- | --- | --- | --- |
+| #36 | pull_request opened | PR #10 | Success | 8 分 13 秒 | [48109377132](https://github.com/zhaosimuyunyu/CampusClaw-Team/actions/runs/48109377132) |
+| #37 | workflow_dispatch | 提交 `407612e` | Success | 页面读取时未记录 | [48111370277](https://github.com/zhaosimuyunyu/CampusClaw-Team/actions/runs/48111370277) |
+| #38 | pull_request synchronize | PR #10 | Success | 7 分 11 秒 | [48119995334](https://github.com/zhaosimuyunyu/CampusClaw-Team/actions/runs/48119995334) |
+| #39 | push | `main`，提交 `2972898`「Update video link and harness details in report」 | Success | 7 分 16 秒 | [48121260951](https://github.com/zhaosimuyunyu/CampusClaw-Team/actions/runs/48121260951) |
+
+- #39 是 `main` 上的 push 运行，说明工作流在主干上也能跑通。该提交于 2026-12-08 17:41 UTC 直接推到 `main`，不是经 PR 合入。
+- main 分支保护：仓库所有者于 2026-12-09 告知“CI 和分支保护已经搞完”，即保护已由所有者启用。必需状态检查的名称、要求的审批人数等规则项，以 GitHub Settings → Branches 为准；仓库里没有规则页截图，`gh api repos/zhaosimuyunyu/CampusClaw-Team/branches/main/protection` 也未在本记录中执行。因此本仓库只能证明“所有者说已启用”，不能证明规则内容，也没有演示过“CI 失败时合入被拦住”。
+- 仍然没有的记录：CI 上由缺陷触发的红色运行（openspec 任务 4.9）。

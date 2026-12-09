@@ -60,10 +60,10 @@ green_exit=0
 | 项 | 状态 |
 | --- | --- |
 | 本地门禁 | `make check`（迁移漂移、后端回归、前端测试与构建）和 `make check-security`（gitleaks、pip-audit、npm audit）；最近一次主干数字见 [report.md](../report.md) |
-| CI | `.github/workflows/baseline.yml` 已写好，依次为检出、`make check`、`make check-security`、OpenSpec 校验、镜像构建、冒烟。转移前的 35 次远端运行都在几秒内被账号账单锁定阻断；仓库已于 2026-12-08 转到新账号，转移后在 PR #10 上运行 #36 成功（Success，8 分 13 秒），详见 [pipeline.md](pipeline.md) |
-| main 分支保护 | 未启用。需仓库所有者在 GitHub 把 CI 检查设为 main 的必需状态；仓库内无法证明 |
+| CI | `.github/workflows/baseline.yml` 已写好，依次为检出、`make check`、`make check-security`、OpenSpec 校验、镜像构建、冒烟。转移前的 35 次远端运行都在几秒内被账号账单锁定阻断；仓库已于 2026-12-08 转到新账号，转移后连续 4 次运行成功（#36 至 #39，含 PR #10 和 push 到 `main` 的运行 #39），详见 [pipeline.md](pipeline.md) |
+| main 分支保护 | 已由仓库所有者启用（2026-12-09 告知）；必需状态检查名称、审批人数等规则项以 GitHub Settings → Branches 为准，规则页截图未入库，仓库内无法证明具体规则 |
 
-远端已有一次绿色运行，但没有分支保护，且没有 CI 上由缺陷触发的红色记录，"门禁拦截合入"这一点只有本地红绿证据。
+远端已有 4 次绿色运行，分支保护已启用但规则内容未入库，且没有 CI 上由缺陷触发的红色记录，"门禁拦截合入"这一点只有本地红绿证据。
 
 ## 3 历史：2026-11-04 导入基础版时的红绿
 

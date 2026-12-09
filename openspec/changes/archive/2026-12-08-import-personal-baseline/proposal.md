@@ -36,4 +36,4 @@
 - 接口：新增 `GET /health/`（就绪）与 `GET /health/live/`（存活）；索引重建接口限定 POST。
 - 数据：迁移 `0007_baseline_audit` 新增 `AuditEvent` 表；`seed_acceptance` 另有迁移 `0023_acceptancefixtureset` 保存导入回执。
 - 文档：`docs/history/baseline-v0.1.0.md`、`README.md`。
-- 风险：仓库已于 2026-12-08 转到新账号，转移后 CI 尚无运行，门禁只在本地执行过；分支保护需所有者设置；见 `tasks.md` 第 5 节。
+- 风险：仓库已于 2026-12-08 转到新账号，转移后 CI 尚无运行，门禁只在本地执行过；分支保护需所有者设置；见 `tasks.md` 第 5 节。（2026-12-09 更新：CI 已有 4 次成功运行，分支保护已由所有者启用，规则项未入库。）

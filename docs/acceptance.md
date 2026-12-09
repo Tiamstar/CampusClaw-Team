@@ -25,7 +25,7 @@
 | 证据 | 状态 |
 | --- | --- |
 | 自测 | 有。`reports/review-01.md` 至 `review-04.md`、三份高风险记录、冒烟和压测均由实现者在本机执行，终端原始输出多数未保存 |
-| 脚本 | 本机有退出码记录，见 [report.md](../report.md)。远端 CI：仓库转移前 35 次运行全部在 3–5 秒内失败（账号账单锁定），转移后在 PR #10 上运行成功（#36，Success，8 分 13 秒）；main 分支保护未启用，“CI 拦截合入”仍无证据（[reports/pipeline.md](../reports/pipeline.md)） |
+| 脚本 | 本机有退出码记录，见 [report.md](../report.md)。远端 CI：仓库转移前 35 次运行全部在 3–5 秒内失败（账号账单锁定），转移后连续 4 次运行成功（#36 至 #39，含 PR #10 和 push 到 `main`）；main 分支保护已由仓库所有者启用，规则项以 GitHub Settings → Branches 为准，规则页截图未入库，“CI 拦截合入”仍无演示记录（[reports/pipeline.md](../reports/pipeline.md)） |
 | 队友独立验收 | 已完成，无原始记录，见 [reports/acceptance-independent-rerun.md](../reports/acceptance-independent-rerun.md) |
 | 代码交叉评审 | 有合并痕迹：PR #3、#4、#5、#7 由陈志康合入，合并提交信息写"陈志康审核通过"；仓库内没有书面评审意见，GitHub 上的评审讨论需另补链接 |
 | 使用者反馈 | 3 名使用者（教师、A 班学生、B 班学生）各一次会话，使用者由 AI 代理扮演，见 [reports/feedback.md](../reports/feedback.md)；记录格式见 [templates/user-feedback.md](templates/user-feedback.md) |

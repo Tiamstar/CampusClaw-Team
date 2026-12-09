@@ -76,9 +76,9 @@ git log --no-merges --format='@@%an' --numstat
 
 | 待办 | 主责 | 验收 / 配合 |
 | --- | --- | --- |
-| 仓库已转移（原账号的账单锁定使转移前 35 次 CI 运行全部在 3–5 秒内失败）；新仓库上的 CI 已在 PR #10 上运行成功（#36）；在 Settings → Branches 开启 main 分支保护仍待设置 | 仓库所有者 | 另一名成员核对分支保护截图（CI 日志见运行 #36） |
+| 仓库已转移（原账号的账单锁定使转移前 35 次 CI 运行全部在 3–5 秒内失败）；新仓库上的 CI 连续 4 次运行成功（#36 至 #39，含 PR #10 和 push 到 `main`）；main 分支保护已由仓库所有者启用（2026-12-09 告知）。待补：把 Settings → Branches 的规则页截图（必需状态检查、审批人数）存入 `reports/` | 仓库所有者 | 另一名成员核对截图（CI 日志见运行 #36 至 #39） |
 | 交付前确认公网隧道仍在运行；`cloudflared` 重启后地址会变，需同步更新 `report.md` 抬头和 [reports/public-deployment.md](../reports/public-deployment.md) | 运行隧道的成员 | 另一名成员用 `curl` 访问新地址的 `/health/` |
-| 把录屏下载地址填入 `report.md` | 录屏者 | 对方核对链接可打开 |
+| 录屏已上传，下载地址已在 `report.md` 抬头，有效期至 2027-01-08 01:40；到期前确认链接仍可打开 | 录屏者 | 对方核对链接可打开 |
 | 汇报 | 各讲三页，见 `PPT修改建议.md` | 彩排互相计时 |
 
 ## 4 协作约定
@@ -90,7 +90,7 @@ git log --no-merges --format='@@%an' --numstat
 | PR | 用 [PR 模板](../.github/PULL_REQUEST_TEMPLATE.md)；写 Requirement ID、AI 使用说明、七类核查结果、证据路径和命令退出码 | 同上 |
 | 交叉评审 | 作者不合入自己的 PR；由另一人评审并合入，合并信息写评审结论；评审记录登记在 `reports/review-*.md` | [AGENTS.md](../AGENTS.md) 第 2、3 节 |
 | 提交信息 | `feat(...)`、`fix(...)`、`docs: ...`、`test: ...` | [CONTRIBUTING.md](../CONTRIBUTING.md) |
-| AI 工具 | 实现、自审、写测试使用 Codex；工具与模型版本在 PR 描述里登记，目前仓库内没有逐次记录 | [AGENTS.md](../AGENTS.md) 第 8 节 |
+| AI 工具 | 实现、自审、写测试使用 Codex、Claude Code；工具与模型版本在 PR 描述里登记，目前仓库内没有逐次记录 | [AGENTS.md](../AGENTS.md) 第 8 节 |
 | 规约冲突 | 课程明确要求优先于小组草案；AI 不得自行扩大范围 | [decisions.md](decisions.md) |
 
 ## 5 里程碑
@@ -109,7 +109,7 @@ git log --no-merges --format='@@%an' --numstat
 | 2026-12-06 | PR #6：课程项目报告 | `438c993` |
 | 2026-12-07 | PR #7：文档与检查脚本整理 | `c506b3f` |
 
-2026-12-08：公网访问已通过 Cloudflare 隧道完成（[reports/public-deployment.md](../reports/public-deployment.md)）；录屏与独立复跑已完成，录屏链接待填、复跑无原始记录；使用者反馈见 [reports/feedback.md](../reports/feedback.md)。仓库转移后的远端 CI 已在 PR #10 上运行成功（#36）；main 分支保护尚未启用，由仓库所有者设置。各项现状见 [acceptance.md](acceptance.md) 和 [demo.md](demo.md)，决定记录见 [decisions.md](decisions.md)。
+2026-12-08 至 12-09：公网访问已通过 Cloudflare 隧道完成（[reports/public-deployment.md](../reports/public-deployment.md)）；录屏已上传（下载地址在 `report.md` 抬头）、独立复跑已完成但无原始记录；使用者反馈见 [reports/feedback.md](../reports/feedback.md)。仓库转移后的远端 CI 连续 4 次运行成功（#36 至 #39，见 [reports/pipeline.md](../reports/pipeline.md)）；2026-12-09 仓库所有者告知 main 分支保护已启用，规则项以 GitHub Settings → Branches 为准，规则页截图未入库。各项现状见 [acceptance.md](acceptance.md) 和 [demo.md](demo.md)，决定记录见 [decisions.md](decisions.md)。
 
 ## 6 风险
 

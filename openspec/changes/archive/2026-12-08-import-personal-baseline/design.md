@@ -21,7 +21,7 @@
 
 ## Risks / Trade-offs
 
-- 本地门禁依赖 Docker 与 Gitleaks，CI 配置存在，仓库于 2026-12-08 转到新账号后尚无运行，门禁是否生效缺少云端证据。
+- 本地门禁依赖 Docker 与 Gitleaks，CI 配置存在，仓库于 2026-12-08 转到新账号后尚无运行，门禁是否生效缺少云端证据。（2026-12-09 更新：远端已有 4 次成功运行。）
 - 哈希向量只反映字面重叠，不代表语义相似；演示环境的检索质量不能作为真实效果的证据。
 - 合成夹具的文件存储非事务，失败后需人工清理 `uploads` 卷。
 - `/health/` 同时给容器健康检查和前端代理使用，数据库故障会让前端容器也变为 unhealthy。
@@ -35,4 +35,4 @@
 ## Open Questions
 
 - 另一位成员冷启动复现只有组员陈述，原始输出缺失（见 `tasks.md` 1.6 与 `reports/acceptance-independent-rerun.md`）；是否补录由全组决定。
-- main 分支保护何时由仓库所有者启用，见 `tasks.md` 5.3 与 `establish-course-foundation` 的 DLV-003。
+- main 分支保护何时由仓库所有者启用，见 `tasks.md` 5.3 与 `establish-course-foundation` 的 DLV-003。（2026-12-09 更新：已启用，规则项未入库。）
