@@ -1,6 +1,8 @@
 # 本轮教学能力更新记录
 
-日期为 2026-11-04。调研与技能列表见 [选型说明](../docs/teaching-skills-research.md)。
+> 数字为当时快照，现状见 [report.md](../report.md)。
+
+日期为 2026-11-04。调研与技能列表见 [选型说明](../docs/research/teaching-skills.md)。
 
 ## 本地服务配置
 

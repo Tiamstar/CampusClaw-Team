@@ -78,7 +78,7 @@ class AcceptanceSeedWorkflow(TestCase):
             question = next(q for q in groups[0]['questions'] if q['question_id'] == m['statistics']['designated_question'])
             self.assertEqual(question['full_correct_rate'], '0.5')
             self.assertEqual(question['discrimination'], '1')
-            foreign.call('get', f"quiz-attempts/{m['quizzes']['core_attempts'][0]}/", expected=403)
+            foreign.call('get', f"quiz-attempts/{m['quizzes']['core_attempts'][0]}/", expected=404)  # 外班账号：非课程成员
             student.post(f"courses/{m['courses']['A']['id']}/questions/", m['negative_inputs']['question_invalid_kind'], 403)
             teacher.post(f"courses/{m['courses']['A']['id']}/questions/", m['negative_inputs']['question_cross_course_point'], 400)
             teacher.post(f"quizzes/{m['quizzes']['expired_draft']}/publish/", {}, 400)

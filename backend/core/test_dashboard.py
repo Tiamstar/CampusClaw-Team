@@ -47,10 +47,10 @@ class CourseOverviewTests(TestCase):
 
     def test_membership_and_read_only_method(self):
         self.assertEqual(APIClient().get(self.url).status_code, 401)
-        self.assertEqual(self.client_for(self.outsider).get(self.url).status_code, 403)
+        self.assertEqual(self.client_for(self.outsider).get(self.url).status_code, 404)  # 非课程成员
         self.assertEqual(self.client_for(self.student).post(self.url, {}, format='json').status_code, 405)
         Membership.objects.filter(course=self.course, user=self.student).delete()
-        self.assertEqual(self.client_for(self.student).get(self.url).status_code, 403)
+        self.assertEqual(self.client_for(self.student).get(self.url).status_code, 404)  # 撤权后不再是课程成员
 
     def test_student_unsubmitted_deadlines_use_only_own_actual_versions(self):
         future = self.assignment('Soon')

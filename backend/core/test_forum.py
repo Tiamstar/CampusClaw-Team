@@ -43,7 +43,7 @@ class ForumTests(TestCase):
         for client in [self.sc,self.pc]:
             author=client.get(url).data['author'];self.assertEqual(author,{'name':'匿名同学'})
         self.assertEqual(self.tc.get(url).data['author']['id'],self.s.id)
-        self.assertEqual(self.oc.get(url).status_code,403)
+        self.assertEqual(self.oc.get(url).status_code,404)  # 非课程成员
         self.assertEqual(self.pc.patch(url,{'pinned':True},format='json').status_code,403)
         self.assertEqual(self.tc.patch(url,{'pinned':True,'featured':True},format='json').status_code,200)
         self.assertTrue(AuditEvent.objects.filter(action='forum.moderate',actor_id=self.t.id).exists())
@@ -95,7 +95,7 @@ class ForumTests(TestCase):
     def test_drafts_private_disabled_no_evidence_and_failed(self):
         url=f'/api/forum/posts/{self.post.id}/drafts/'
         self.assertEqual(self.sc.get(url).status_code,403)
-        self.assertEqual(self.oc.post(url,{},format='json').status_code,403)
+        self.assertEqual(self.oc.post(url,{},format='json').status_code,404)  # 非课程成员
         ForumSettings.objects.create(course=self.c,draft_enabled=False)
         with patch('core.forum_views.generate_draft',new_callable=AsyncMock) as generate:
             self.assertEqual(self.tc.post(url,{},format='json').status_code,409);generate.assert_not_called()
@@ -231,7 +231,7 @@ class ForumTests(TestCase):
             return 'private generated text',[],''
         with patch('core.forum_views.generate_draft',side_effect=revoke):
             response=self.tc.post(f'/api/forum/posts/{self.post.id}/drafts/',{},format='json')
-        self.assertEqual(response.status_code,403)
+        self.assertEqual(response.status_code,404)  # 撤权后不再是课程成员
         row=ForumDraft.objects.get(post=self.post)
         self.assertEqual(row.body,'')
         from .forum_service import stored_failure_code
@@ -263,7 +263,7 @@ class ForumResolutionTests(TestCase):
         self.assertEqual(self.tc.patch(url,{'resolved_reply_id':None,'expected_revision':0},format='json').status_code,409)
         self.assertEqual(self.tc.patch(url,{'resolved_reply_id':None,'expected_revision':1},format='json').status_code,200)
         self.post.refresh_from_db();self.assertIsNone(self.post.resolved_reply_id);self.assertIsNone(self.post.resolved_at)
-        self.assertEqual(self.oc.get(url).status_code,403)
+        self.assertEqual(self.oc.get(url).status_code,404)  # 非课程成员
 
     def test_reply_search_filters_preserve_counts_anonymity_and_get_readonly(self):
         for _ in range(2):ForumReply.objects.create(post=self.post,author=self.t,body='needle-answer',teacher_answer=True)

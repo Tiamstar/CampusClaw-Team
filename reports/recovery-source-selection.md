@@ -1,6 +1,8 @@
 # 生产备份来源选择与恢复审核
 
-2026-11-16，Codex实现与本机工程自测，关联DLV-002。修复恢复工具只能默认定位本地Compose的问题，为专用生产项目提供显式来源参数及备份前交叉核对。命令见 [恢复说明](../docs/recovery-rehearsal.md)，实际两库结果见 [结构化证据](recovery-source-selection-evidence.json)。不代表公网故障切换、独立成员验收或团队RPO/RTO。
+> 数字为当时快照，现状见 [report.md](../report.md)。
+
+2026-11-16，Codex实现与本机工程自测，关联DLV-002。修复恢复工具只能默认定位本地Compose的问题，为专用生产项目提供显式来源参数及备份前交叉核对。命令见 [恢复说明](../docs/deployment.md)，实际两库结果见 [结构化证据](recovery-source-selection-evidence.json)。不代表公网故障切换、独立成员验收或团队RPO/RTO。
 
 ## 行为与验证
 

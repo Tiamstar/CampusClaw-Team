@@ -83,8 +83,8 @@ class QuizTests(QuizFixture, TestCase):
         self.assertEqual(self.tc.post(endpoint, payload, format='json').status_code, 409)
         self.assertEqual(anchor.grade_history.latest('revision').reason, '已逐题核对')
         Membership.objects.filter(course=self.c, user=self.t).delete()
-        self.assertEqual(self.tc.get(url).status_code, 403)
-        self.assertEqual(self.tc.post(endpoint, {**payload, 'expected_revision': 2}, format='json').status_code, 403)
+        self.assertEqual(self.tc.get(url).status_code, 404)  # 撤权后不再是课程成员：与不存在的资源一致
+        self.assertEqual(self.tc.post(endpoint, {**payload, 'expected_revision': 2}, format='json').status_code, 404)
 
     def test_snapshot_survives_question_edit_and_no_answer_leak(self):
         a=self.start();self.assertTrue(all('answer' not in q and 'explanation' not in q for q in a['paper']))

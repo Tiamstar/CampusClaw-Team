@@ -1,6 +1,8 @@
 # 独立空库夹具交付与审核
 
-2026-11-16，Codex实现、自测与隔离演练，关联BASE-001、AC-Q07、AC-G01及验收计划夹具要求。不是另一名组员签字，也不是公网交付。说明与命令见 [夹具说明](../docs/acceptance-fixtures.md)，实际演练见 [结构化证据](acceptance-fixtures-evidence.json)。
+> 数字为当时快照，现状见 [report.md](../report.md)。
+
+2026-11-16，Codex实现、自测与隔离演练，关联BASE-001、AC-Q07、AC-G01及验收计划夹具要求。不是另一名组员签字，也不是公网交付。说明与命令见 [夹具说明](../docs/acceptance.md)，实际演练见 [结构化证据](acceptance-fixtures-evidence.json)。
 
 ## 实现与证据
 

@@ -5,6 +5,7 @@ import base64
 import hashlib
 import html
 import json
+import math
 import mimetypes
 import os
 import re
@@ -121,11 +122,41 @@ def _openai_headers(key):
     return {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
 
 
+MOCK_EMBEDDING_MODEL = "mock-hash-2048"
+
+
+def mock_embedding(text, dimensions=2048):
+    """Deterministic feature-hashing vector for demo mode (not semantic).
+
+    Tokens are lower-cased words plus character bigrams, so identical or overlapping
+    texts have a high cosine similarity. It exists only so that a fresh checkout with
+    MODEL_PROVIDER=mock can index lectures without an external embedding service.
+    """
+    vector = [0.0] * dimensions
+    lowered = (text or "").lower()
+    tokens = re.findall(r"[a-z0-9_]+", lowered)
+    tokens += [lowered[i:i + 2] for i in range(len(lowered) - 1) if not lowered[i:i + 2].isspace()]
+    for token in tokens:
+        digest = hashlib.md5(token.encode("utf-8")).digest()
+        index = int.from_bytes(digest[:4], "big") % dimensions
+        vector[index] += 1.0 if digest[4] & 1 else -1.0
+    norm = math.sqrt(sum(v * v for v in vector))
+    if norm == 0:
+        vector[0], norm = 1.0, 1.0
+    return [v / norm for v in vector]
+
+
+def mock_embeddings_enabled():
+    return os.getenv("MODEL_PROVIDER", "mock").strip().lower() in {"", "mock"}
+
+
 async def embed_texts(texts):
     base = (os.getenv("EMBEDDING_BASE_URL") or os.getenv("EMBEDDING_API_BASE", "")).rstrip("/")
     key = os.getenv("EMBEDDING_API_KEY") or os.getenv("MODEL_API_KEY", "")
     model = os.getenv("EMBEDDING_MODEL", "")
     if not base or not model or not key:
+        if mock_embeddings_enabled():
+            return [mock_embedding(text) for text in texts], MOCK_EMBEDDING_MODEL
         raise RuntimeErrorWithStatus("未配置嵌入模型服务")
     async with httpx.AsyncClient(timeout=60) as client:
         response = await client.post(base + "/embeddings", headers=_openai_headers(key), json={"model": model, "input": texts})
@@ -164,6 +195,12 @@ def keyword_search(course_id, query, limit=10):
     with connection.cursor() as cursor:
         cursor.execute("SELECT chunk.id FROM core_knowledgechunk chunk JOIN core_knowledgeentry entry ON entry.id=chunk.entry_id JOIN core_material material ON material.id=entry.material_id WHERE material.course_id=%s AND entry.status='ready' AND chunk.status='ready' AND chunk.chunk_text %% %s ORDER BY similarity(chunk.chunk_text,%s) DESC LIMIT %s", [course_id, query, query, limit])
         ids = [row[0] for row in cursor.fetchall()]
+        if not ids:
+            # pg_trgm similarity is low for a short query inside a long chunk (typical for CJK);
+            # fall back to literal substring containment, still scoped to this course.
+            literal = query.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            cursor.execute("SELECT chunk.id FROM core_knowledgechunk chunk JOIN core_knowledgeentry entry ON entry.id=chunk.entry_id JOIN core_material material ON material.id=entry.material_id WHERE material.course_id=%s AND entry.status='ready' AND chunk.status='ready' AND chunk.chunk_text ILIKE %s ORDER BY chunk.entry_id, chunk.chunk_index LIMIT %s", [course_id, "%" + literal + "%", limit])
+            ids = [row[0] for row in cursor.fetchall()]
     chunks = {chunk.id: chunk for chunk in KnowledgeChunk.objects.filter(id__in=ids).select_related("entry__material")}
     return [serialize_chunk(chunks[i], "keyword") for i in ids if i in chunks]
 
@@ -203,6 +240,8 @@ def serialize_chunk(chunk, mode):
 async def search(course_id, query, mode="hybrid", limit=10):
     if not query.strip():
         raise ValueError("检索内容不能为空")
+    if "\x00" in query:
+        raise ValueError("检索内容含有不支持的字符")
     if mode not in {"keyword", "vector", "hybrid"}:
         raise ValueError("不支持的检索模式")
     if mode == "keyword":
@@ -210,7 +249,14 @@ async def search(course_id, query, mode="hybrid", limit=10):
     if mode == "vector":
         return await vector_search(course_id, query, limit)
     keyword_hits, vector_hits = await asyncio.gather(
-        sync_to_async(keyword_search)(course_id, query, limit * 3), vector_search(course_id, query, limit * 3))
+        sync_to_async(keyword_search)(course_id, query, limit * 3), vector_search(course_id, query, limit * 3),
+        return_exceptions=True)
+    if isinstance(keyword_hits, BaseException):
+        raise keyword_hits
+    if isinstance(vector_hits, RuntimeErrorWithStatus):
+        vector_hits = []  # embedding service unavailable: degrade to keyword-only instead of failing
+    elif isinstance(vector_hits, BaseException):
+        raise vector_hits
     fused = {}
     for hits in (keyword_hits, vector_hits):
         for rank, hit in enumerate(hits, 1):
@@ -571,7 +617,7 @@ async def _model_stream_impl(messages, attachments=(), tools=()):
     async with httpx.AsyncClient(timeout=httpx.Timeout(180, connect=20)) as client:
         async with client.stream("POST", endpoint, headers=headers, json=payload) as response:
             if response.status_code >= 400:
-                detail = (await response.aread()).decode("utf-8", "replace")
+                detail = (await response.aread()).decode("utf-8", "replace").replace(key, "[已隐藏]")
                 raise RuntimeErrorWithStatus(f"模型网关请求失败: HTTP {response.status_code} {detail[:300]}")
             tool_calls = {}
             stream_finished = False

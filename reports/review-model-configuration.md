@@ -1,5 +1,7 @@
 # 模型配置审核
 
+> 数字为当时快照，现状见 [report.md](../report.md)。
+
 2026-11-17，Codex 自审。
 
 - `.env` 为 Git ignored，本机使用 `MODEL_PROVIDER=openai`、`MODEL_API_BASE=https://1pkapi.com/v1`、`MODEL_NAME=deepseek-v4.1-flash`。密钥不进入仓库。

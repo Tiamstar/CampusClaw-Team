@@ -10,6 +10,7 @@ from .skill_runtime import skill_list, skill_summary, parse_upload, validate_ref
 from .mcp_client import discover, public_server, validate_url
 import os
 import re
+from .errors import not_found_json
 
 
 def manager(user):
@@ -66,7 +67,7 @@ def skill_detail(request, skill_id):
 @agent_auth_required
 def assistant_config(request, course_id):
     if not require_course_member(request.user, course_id):
-        return JsonResponse({"error": "课程不存在"}, status=404)
+        return not_found_json()
     if request.method == "GET":
         return JsonResponse(config_data(load_config(request.user, course_id), request.user))
     if request.method != "PUT":
@@ -169,7 +170,7 @@ def traces(request, thread_id):
         return HttpResponse(status=405)
     thread = _accessible_thread(request.user, thread_id)
     if not thread:
-        return JsonResponse({"error": "对话不存在"}, status=404)
+        return not_found_json()
     runs = []
     for run in thread.runs.order_by("-id")[:20]:
         runs.append({"id": run.id, "status": run.status, "model": run.model, "error": run.error_message,
@@ -184,7 +185,7 @@ def tool_test(request, thread_id):
         return HttpResponse(status=405)
     thread = _accessible_thread(request.user, thread_id)
     if not thread:
-        return JsonResponse({"error": "对话不存在"}, status=404)
+        return not_found_json()
     from .skill_runtime import runtime_config, configure_registry
     from .agent_runtime import builtin_tool_registry, model_tools, ToolContext, event
     from django.utils import timezone

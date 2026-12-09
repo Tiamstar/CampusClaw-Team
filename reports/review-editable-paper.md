@@ -1,6 +1,8 @@
 # 整卷编辑与真实样本审核
 
-2026-11-17，Codex实施、自审；本地可用，真实拍照与跨学科完整复验待补。证据与设计见 docs/editable-paper-design.md。
+> 数字为当时快照，现状见 [report.md](../report.md)。
+
+2026-11-17，Codex实施、自审；本地可用，真实拍照与跨学科完整复验待补。证据与设计见 docs/features/quiz-and-question-bank.md。
 
 | 七类 | 保证、依据与失效边界 |
 | --- | --- |

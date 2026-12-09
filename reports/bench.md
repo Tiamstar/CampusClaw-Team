@@ -1,49 +1,48 @@
-# 本地性能基线与词法检索优化
+# 压测：k6 基线与检索索引优化
 
-执行者Codex；独立成员未确认最终容量/RPO/RTO目标。本报告是可重复工程测量，不代替团队冻结目标或公网验收。
+用 k6 对检索、作业查询、作业提交三个接口各跑 20 个虚拟用户、60 秒，对比加 GIN trigram 索引前后的 P95、吞吐和错误率。检索 P95 由 525.29 ms 降到 51.15 ms，错误率始终为 0。数据为 2026-11-16 同机单次测量，由 Codex 采集。
 
-## 固定环境和口径
+## 结果摘要
 
-- Docker Desktop Linux，20个可见CPU、8151900160字节内存，Docker Server28.1.1；同机PostgreSQL16/pgvector、Gunicorn2个Uvicorn worker。现有worker和监控运行；不停止审计、不绕过认证、不使用数据库结果缓存。
-- 固定k6镜像`grafana/k6:1.4.1`，digest `sha256:200d24a0770ad12761569993c723fd7d48b29fc7983ff5f976bf8b8dba4c7d21`。脚本`scripts/benchmark.js`，原始报告`reports/before20-*.json`、`after20-*.json`、`afterstats20-*.json`。时间包含HTTP、JWT、服务端业务和访问审计，不包括浏览器绘制。
-- 保留课程10（课程码5LDUKQ8V），实际教师/学生均已加入。查询作业11固定20个历史版本；新提交写作业12。所有虚拟客户端使用同一个授权学生账号，**不是20名学生或20个账号**，因此写入会争用同一Submission行锁。这是单账号重复提交场景，不能外推多人提交上限。
-- 资料8为固定随机种子20261116的10000段合成英文词法语料，TXT与数据库片段都保留，无真实课程文本。散列`f60812cd33bf440cfc8eab1ab32142f4ba5f7b707a61d5823e2c2febe151c57d`。直接创建ready片段以隔离检索性能，**不代表真实解析/Embedding索引吞吐**；没有伪造向量或模型用量。
-- 基线/优化后分别按search→query→submit串行执行，每项20VU、60秒。search/query每轮1秒思考，submit每轮5秒思考；submit每轮产生一个独立键的201，再原样重放一次，要求200且version_id一致。两次HTTP的延迟合并统计（不是单次事务的分位数），新增201数量与重放200数量分别保留。固定查询样本不会因并发提交增长。
-- keyword查询`benchmarkneedle`必须仅命中一个片段。固定输入/既有GET/201与幂等回放均检查业务结果，不以HTTP200本身作为有效检索证据。读接口不调用Embedding/LLM；提交不排队批改，**不能将受理容量当作AI任务完成吞吐**。
-- 脚本失败率<1%、业务断言>99%为本轮自测阈值；未事后降低阈值。最终响应时间SLO、可接受队列积压和多人容量仍待团队确认。
+| 指标 | 优化前 | 优化后 | 说明 |
+| --- | ---: | ---: | --- |
+| 检索 P95 | 525.29 ms | 51.15 ms | 下降约 90.3%（`before20-search` → `afterstats20-search`） |
+| 检索 req/s | 14.23 | 19.34 | 闭环脚本每轮思考 1 秒，吞吐被思考时间封顶，不是最大容量 |
+| 检索错误率 | 0% | 0% | 业务断言失败 0 |
+| 单条 EXPLAIN ANALYZE | 268.45 ms | 0.674 ms | 10016 个片段；见 `bench-plan-before.json` 与 `bench-plan-after-analyze.json` |
 
-## 优化与迁移
+作业查询 P95 由 61.26 ms 变为 77.04 ms，没有收益，原样保留。提交与重放合并 P95 由 154.75 ms 变为 134.71 ms，只是单次差值，不作容量承诺。
 
-基线EXPLAIN ANALYZE在10016个总片段上执行约268.45ms，原entry_id索引仍需逐行算trigram相似度。本轮仅增加`ready_chunk_text_trgm`，GIN `gin_trgm_ops`，部分条件`status='ready'`；查询、身份、课程/资料/片段ready约束、相似度阈值和排序不变。
+## 改进与归因
 
-迁移0020使用AddIndexConcurrently、atomic=False，减少建索引期间的写入阻塞；异常中断可能留下invalid index，应人工核查并通过并发DROP后重试，不静默假称成功。增加索引有磁盘/写入维护成本，不是免费加速所有查询。
+| 项 | 内容 |
+| --- | --- |
+| 改进 | 迁移 `0020_ready_chunk_trigram`：部分 GIN 索引 `ready_chunk_text_trgm`（`gin_trgm_ops`，条件 `status='ready'`），并对 `core_material`、`core_knowledgeentry`、`core_knowledgechunk` 执行 `ANALYZE` |
+| 改进提交 | `edb7b72`（后端导入的合并提交，迁移 0020 在其中，没有单独提交）；压测数据与原始 JSON 随 `6883d5d` 入库 |
+| 归因 | 基线计划在 10016 个片段上对每行算 trigram 相似度，约 268.45 ms。只建索引时规划器因关联表统计过旧仍选 `entry_id` 索引，计划 384.235 ms、整组 `after20` 无收益（保留，不筛除）；三表 `ANALYZE` 后用上新索引，计划 0.674 ms。证据：`bench-plan-before.json`、`bench-plan-after.json`、`bench-plan-after-analyze.json` |
+| 不变部分 | 查询语句、身份与课程/资料/片段 ready 约束、相似度阈值、排序均未改，固定数据的检索召回结果相同 |
+| 代价 | 索引占 10272768 字节（约 9.8 MiB），写入有维护成本；迁移用 `AddIndexConcurrently` 且 `atomic=False`，中断可能留下 invalid index，需手工 `DROP INDEX CONCURRENTLY` 后重试 |
 
-主库迁移前已经pg_dump，仓库外`../.backups/before-bench-index-20261116.dump`。恢复到独立`bench_restore_20261116`，迁移通过且indisvalid=True；课程6仍存在、提交4仍5.00/revision4、报告和快照各1份、总片段10016。独立恢复库不对外暴露；主库已应用0020，随后刷新三张关联表统计信息；备份包含固定查询和语料，创建于新提交压测前。首次索引存在时规划器仍因关联表统计过旧选择entry_id索引，after20整组没有收益；保留该组而不筛除。对core_material、core_knowledgeentry和core_knowledgechunk执行ANALYZE后，规划器使用ready_chunk_text_trgm，SQL计划实际0.674ms。迁移已包含三表ANALYZE。原始SQL计划见bench-plan-before.json、bench-plan-after.json（仅建索引时未命中新索引）与bench-plan-after-analyze.json。
+迁移前做过 `pg_dump`，在独立恢复库验证迁移通过、索引 `indisvalid=True`，课程与提交数据不变（`bench-integrity.json`：`index_valid=true`，`query_versions=20`，`load_versions=1280`，`chunks=10000`，正式成绩 0 份、AI 任务 0 项，旧提交 5.00/revision 4）。
 
-## 复现
+## 方法与口径
 
-先用`prepare_benchmark --teacher <现有教师邮箱> --student <现有学生邮箱> --output /private/benchmark-private.json`创建**新**保留课程。私有JSON含短期JWT，存仓库外受控路径，禁止提交、打印或放进报告。每次独立复现RUN_ID必须更换，避免把已存在的幂等重放误当新提交；一组前后对照共用固定夹具。令牌8小时失效，不改密码或开新权限。
+| 项 | 内容 |
+| --- | --- |
+| 环境 | Docker Desktop Linux，20 个可见 CPU、8151900160 字节内存，Docker Server 28.1.1；同机 PostgreSQL 16/pgvector，Gunicorn 2 个 Uvicorn worker；现有 worker 和监控照常运行，不绕过认证和审计，不用数据库结果缓存 |
+| k6 | 镜像 `grafana/k6:1.4.1`，digest `sha256:200d24a0770ad12761569993c723fd7d48b29fc7983ff5f976bf8b8dba4c7d21`；时间含 HTTP、JWT、业务和访问审计，不含浏览器绘制 |
+| 负载 | 每个目标 20 VU、60 秒；基线与优化后各按 search → query → submit 串行执行；search/query 每轮思考 1 秒，submit 每轮 5 秒 |
+| 账号 | 所有 VU 使用同一个学生账号，不是 20 个学生，写入会争用同一 Submission 行锁，不能外推多人提交上限 |
+| 检索语料 | 固定随机种子 20261116 的 10000 段合成英文词法语料，SHA-256 `f60812cd33bf440cfc8eab1ab32142f4ba5f7b707a61d5823e2c2febe151c57d`；直接创建 ready 片段以隔离检索性能，不含真实课程文本，不测解析/Embedding 吞吐 |
+| 提交场景 | 每轮一个独立键的新提交，再原样重放一次要求返回 200 且 `version_id` 一致；两次 HTTP 的延迟合并统计；提交不排队批改 |
+| 阈值 | 失败率 < 1%，业务断言 > 99%；未事后降低。检索断言要求 `benchmarkneedle` 恰好命中一个片段，不以 HTTP 200 本身作为有效依据 |
 
-```powershell
-docker run --rm --network campusclaw-team_default -v '<仓库>/scripts:/scripts:ro' -v '<私有目录>:/private:ro' -v '<仓库>/reports:/results' -e FIXTURE=/private/benchmark-private.json -e RUN_ID=before20 -e TARGET=search -e VUS=20 -e DURATION=60s -e THINK_SECONDS=1 grafana/k6:1.4.1 run /scripts/benchmark.js
-```
+结果文件：`before20-*.json`、`after20-*.json`、`afterstats20-*.json`（60 秒对照），`capacity{20,40,80}-*.json`（容量探测），各按 `search/query/submit` 三个目标；`bench-summary.json` 由 `python scripts/summarize_benchmark.py` 汇总，不筛除失败运行。原始 JSON 不含 Authorization 头和 JWT。`bench-integrity.json` 是压测后对数据库状态的核对结果（上节）。
 
-query同参数；submit改TARGET=submit且THINK_SECONDS=5。保留全部生成记录，不删除真实用户课程或历史提交。基线先运行，再迁移0020；仅索引组换RUN_ID=after20；索引+三表统计刷新组换RUN_ID=afterstats20，运行同样三个目标。正式数据库已有该索引时不能把它当无索引基线，应在隔离恢复库复现，避免临时移除主库索引。
-
-## 实际结果
-
-20VU×60秒每个目标均完成，HTTP错误率0、业务断言失败0。固定历史查询P95由61.26ms变77.04ms，不能声称有收益；提交/重放合并P95由154.75ms变134.71ms，单次差值不作容量承诺。检索P95由525.29ms变51.15ms（本轮约90.3%下降），req/s由14.23变19.34；在1秒思考的闭环脚本中该吞吐受思考时间封顶，不能当作最大容量。完整数值见bench-summary.json；后续容量阶梯结束后补表。
-
-新增201与重复200各240次/轮，三轮合计720个新版本全部保留。固定查询作业仍20版本。纯建索引组检索P95反而542.60ms，完整保留，说明索引存在本身不证明优化生效。
-
-这是同机单次工程对照，未证明统计置信区间：基线开头同时进行过独立恢复库的建索引验证，可能造成短时资源争用；后续未同时运行测试/构建。所有表/缓存状态和监控扫描不可能完全恒定，不能将全部HTTP差值严格归因于一个索引。数据库执行计划证据直接证明了访问路径变化；固定数据检索召回结果相同。正式容量应在独占、固定CPU/内存的验收机重复多轮。
-
-
-容量探测保持同样语料、业务断言和JWT：search/query改为无思考时间，分别20/40/80VU、20秒；submit保持5秒思考，分别20/40/80VU、20秒。它们与60秒对照的负载不同，必须分表解释；短时探测不足以证明长期稳定性或最大并发。
-
+## 全部运行
 
 | 运行 | 目标 | VU | 请求数 | req/s | P95 ms | 错误率 |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
 | before20 | query | 20 | 1178 | 19.37 | 61.26 | 0.00% |
 | before20 | search | 20 | 869 | 14.23 | 525.29 | 0.00% |
 | before20 | submit | 20 | 480 | 7.81 | 154.75 | 0.00% |
@@ -63,11 +62,59 @@ query同参数；submit改TARGET=submit且THINK_SECONDS=5。保留全部生成�
 | capacity80 | search | 80 | 2650 | 130.01 | 743.30 | 0.00% |
 | capacity80 | submit | 80 | 640 | 26.71 | 776.61 | 0.00% |
 
-所有18项运行HTTP错误0、业务断言失败0、阈值通过。容量探测结果：search吞吐141.33→130.07→130.01req/s，query120.88→115.12→122.34req/s，二者从20VU起即表现平台，80VU主要增加排队；不能推断100VU以上性能。submit每轮新建+重放共160/320/640次HTTP，新增80/160/320条，仍受5秒思考限制，**没有找到提交饱和点**；不能把26.71HTTP req/s称为26.71份新提交/秒。
+18 项运行 HTTP 错误为 0，业务断言失败为 0，阈值通过。容量探测中 search/query 无思考时间、20 秒；search 吞吐 141.33 → 130.07 → 130.01 req/s，query 120.88 → 115.12 → 122.34 req/s，从 20 VU 起已平台，80 VU 主要增加排队。submit 保持 5 秒思考，每轮新建加重放共 2 次 HTTP，没有找到饱和点；26.71 HTTP req/s 不等于每秒 26.71 份新提交。压测后一次瞬时资源采样：backend CPU 33.06%、内存 688.5 MiB，db CPU 303.35%、内存 204 MiB，只是单个时刻。
 
-实测后核对：课程10的负载作业共1280版本，正式成绩0份、AI任务0项，固定查询仍20版本，片段10000。原提交4仍5.00/revision4，诊断报告/成绩快照各1份。索引有效，磁盘10272768字节（约9.8MiB）。一个资源瞬时采样：backend CPU33.06%、内存688.5MiB；db CPU303.35%、内存204MiB，仅为单时刻观测，不冒充完整资源曲线。所有记录保留。
+## 复现
 
-脚本SHA256：`601afc11511e93b42f65e6b2740d7b39398a84eaf5aa78095e09651aae4aad79`。聚合命令`python scripts/summarize_benchmark.py`只读raw结果并重建摘要；不会筛除失败运行。原始JSON没有Authorization头或JWT。
+### 夹具
 
+用后端命令创建一个新的保留课程（含 10000 段语料、20 个固定历史版本的查询作业和一个提交作业），需要库里已有一名教师和一名学生账号：
 
-统一检查通过：174后端、72前端测试与生产构建，7项规约严格校验通过。安全检查exit0，原7项前端中危开发依赖与包体提示保留。最终迁移在独立恢复库回退/重建成功；学生浏览器确认第1280版作答可见，截图在仓库外。单个作业保留1280版会增大原有全历史接口与页面负担，该接口的大历史分页并不在本轮固定20版查询测量内，不能据此声称任意历史长度达标。
+```sh
+docker compose exec -T backend python manage.py prepare_benchmark --teacher <教师邮箱> --student <学生邮箱> --output /tmp/benchmark-private.json
+```
+
+输出的私有 JSON 在容器内，用 `docker compose cp backend:/tmp/benchmark-private.json <私有目录>/` 取出。它含短期 JWT（8 小时失效），放在仓库外，不提交、不打印。
+
+### 运行
+
+```sh
+docker run --rm --network campusclaw-team_default -v "$PWD/scripts:/scripts:ro" -v '<私有目录>:/private:ro' -v "$PWD/reports:/results" -e FIXTURE=/private/benchmark-private.json -e RUN_ID=before20 -e TARGET=search -e VUS=20 -e DURATION=60s -e THINK_SECONDS=1 grafana/k6:1.4.1 run /scripts/benchmark.js
+```
+
+query 同参数；submit 改 `TARGET=submit`、`THINK_SECONDS=5`。每次复现必须换 `RUN_ID`，否则已存在的幂等键会让新提交变成重放。正式库已有索引时不能当无索引基线，应在隔离恢复库里复现，不要临时删主库索引。
+
+### 脚本与数据的对应关系
+
+| 项 | 状态 |
+| --- | --- |
+| 2026-11-16 数据所用脚本 | `edb7b72` 的 `scripts/benchmark.js`，SHA-256 `601afc11511e93b42f65e6b2740d7b39398a84eaf5aa78095e09651aae4aad79`，提交接口期望 201 和 `id`（同步保存版本） |
+| 当前脚本 | `b3939f3` 起期望 202 和 `task_id`（异步受理），SHA-256 `7501eea4c9f3ffaceff85b44048e743961532999c621b3de745a12886eb3048f` |
+| 影响 | 用当前脚本跑 submit 测的是"写入提交并创建 pending 任务"的受理路径，与上表 201 流程的数据不可直接比较；search、query 两个目标的脚本逻辑没变 |
+| `bench-summary.json` | `script_sha256` 仍是 `601afc11…`。重跑 `summarize_benchmark.py` 会把它改成当前哈希，所以没有重跑 |
+| 夹具命令 | `prepare_benchmark` 里的作业描述仍写"真实 201 提交"，与现行 202 不符，只影响描述文字 |
+| 已做 | 2026-12-08 用当前脚本重测 submit，作为 202 流程的新基线，见上一节「202 受理流程的提交压测」；之前的 201 数据保留作历史 |
+
+## 202 受理流程的提交压测（2026-12-08）
+
+用当前 `scripts/benchmark.js`（提交返回 202 与 `task_id`）对提交目标重测，同一脚本、20 VU、60 秒、思考时间 5 秒；新建专用压测账号和课程（`prepare_benchmark`，10000 段语料）。分两组：`coursework-worker` 运行、`coursework-worker` 停止。与上面 201 同步流程的数据不可直接比较。
+
+| 组 | 提交 P95 | 平均 | 请求数 | 吞吐 | HTTP 错误 | 业务断言 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| worker 运行 | 223.1 ms | 86.0 ms | 480（新提交 240、同键重放 240） | 7.66 req/s | 0% | 100% |
+| worker 停止 | 365.8 ms | 123.4 ms | 480（新提交 240、同键重放 240） | 7.51 req/s | 0% | 100% |
+
+结论：受理接口的耗时不依赖后台消费，worker 停止时照样返回 202，P95 没有因为任务无人处理而升高到不可用；两组差异（运行组反而更低）在单次测量的噪声范围内，不能解读为"停 worker 更慢"。没有做"AI 批改草稿积压 100 条"的一组，只比较了 worker 运行与停止。原始数据：[worker 运行](bench-submit-202-worker-on.json)、[worker 停止](bench-submit-202-worker-off.json)。命令：
+
+```sh
+docker run --rm --network campusclaw-team_default -v "$PWD/scripts:/scripts:ro" -v '<私有目录>:/private:ro' -v "$PWD/reports:/results" \
+  -e FIXTURE=/private/benchmark-private.json -e RUN_ID=<新 ID> -e TARGET=submit -e VUS=20 -e DURATION=60s -e THINK_SECONDS=5 \
+  grafana/k6:latest run /scripts/benchmark.js
+```
+
+## 已知限制
+
+- 同机单次测量，没有置信区间。基线开头同时跑过独立恢复库的建索引验证，可能造成短时资源争用；表、缓存状态和监控扫描无法完全恒定，不能把全部 HTTP 差值严格归因于一个索引。执行计划直接证明了访问路径变化。
+- 单个作业保留 1280 个版本会增大原有全历史接口的负担，该接口的大历史分页不在固定 20 版本的查询测量内，不能据此说任意历史长度达标。
+- 最终响应时间目标、可接受的队列积压和多人容量尚无团队共识的数值。
+- 正式容量应在独占、固定 CPU/内存的机器上多轮重复。

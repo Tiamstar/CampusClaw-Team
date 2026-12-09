@@ -1,6 +1,8 @@
 # HTTPS部署预演与审核
 
-2026-11-16，Codex本地实现/自测，关联DLV-001、SEC-001/003。实际状态为**可重复的独立HTTPS预演，不是公网交付**。运行命令及拓扑见 [操作说明](../docs/production-deployment.md)，实际18项检查见 [证据](https-deployment-evidence.json)。
+> 数字为当时快照，现状见 [report.md](../report.md)。
+
+2026-11-16，Codex本地实现/自测，关联DLV-001、SEC-001/003。实际状态为**可重复的独立HTTPS预演，不是公网交付**。运行命令及拓扑见 [操作说明](../docs/deployment.md)，实际18项检查见 [证据](https-deployment-evidence.json)。
 
 ## 改动和实际结果
 

@@ -47,7 +47,7 @@ rows=json.loads(body)['snapshots'][0]['rows'];totals={r['student_id']:r['total']
 check('teacher_grade_baseline',status==200 and [totals[m['accounts'][f'S_A{i}']['id']] for i in [1,2]]==['87.00','57.00'])
 status,headers,body=call(f'/api/courses/{cid}/gradebook/',token=s)
 check('student_only_own_grade',status==200 and len(json.loads(body)['snapshot']['rows'])==1)
-check('cross_course_denied',call(f'/api/courses/{cid}/gradebook/',token=b)[0]==403)
+check('cross_course_denied',call(f'/api/courses/{cid}/gradebook/',token=b)[0]==404)
 status,headers,body=call('/api/csrf/')
 cookie=headers.get('Set-Cookie','');token=cookie.split('csrftoken=')[1].split(';')[0]
 check('csrf_secure_cookie',status==200 and 'Secure' in cookie and 'SameSite=Lax' in cookie)

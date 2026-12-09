@@ -27,6 +27,8 @@ from .models import Assignment, Course, EmailCode, Material, Membership, StoredF
 from .index_service import enqueue, task_data, validate_key, IndexConflict
 from .models import MaterialIndexTask
 from .file_access import authorized_file, preview_info
+from .errors import require_member
+from .content_service import ContentConflict, ContentForbidden, ContentNotFound, delete_material
 
 EXTENSIONS = {"doc", "docx", "pdf", "zip", "xls", "xlsx", "ppt", "pptx", "txt", "md", "csv", "png", "jpg", "jpeg", "webp"}
 MAX_BYTES = 50 * 1024 * 1024
@@ -34,6 +36,19 @@ MAX_BYTES = 50 * 1024 * 1024
 
 def fail(message, code=400):
     return Response({"error": message}, status=code)
+
+
+def delete_content(service, request, object_id, label):
+    """Map the outcome of a content_service delete to HTTP: 204, 403 (student), 404 (missing or outside), 409."""
+    try:
+        service(request.user, object_id, request.request_id)
+    except ContentNotFound:
+        return fail(f"{label}不存在", 404)
+    except ContentForbidden:
+        return fail(f"仅任课教师可删除{label}", 403)
+    except ContentConflict as error:
+        return fail(str(error), 409)
+    return Response(status=204)
 
 
 def member(user, course_id, role=None):
@@ -58,7 +73,7 @@ def validate_file(upload, allowed=EXTENSIONS, max_bytes=MAX_BYTES):
         return "请选择文件"
     ext = Path(upload.name).suffix.lower().lstrip(".")
     if ext not in allowed:
-        return "不支持此文件格式"
+        return f"不支持此文件格式，支持的格式：{'、'.join(sorted(allowed))}"
     if upload.size == 0 or upload.size > max_bytes:
         return f"文件大小须在 1 字节至 {max_bytes // 1024 // 1024} MB 之间"
     return None
@@ -240,15 +255,13 @@ def join_course(request):
 
 @api_view(["GET"])
 def course_detail(request, course_id):
-    if not member(request.user, course_id):
-        return fail("无权访问课程", 403)
+    require_member(request.user, course_id)
     return Response(course_data(get_object_or_404(Course, pk=course_id), request.user))
 
 
 @api_view(["GET"])
 def course_icon(request, course_id):
-    if not member(request.user, course_id):
-        return fail("无权查看课程", 403)
+    require_member(request.user, course_id)
     course = get_object_or_404(Course, pk=course_id)
     if not course.icon or not course.icon.storage.exists(course.icon.name):
         return fail("图标不存在", 404)
@@ -259,8 +272,7 @@ def course_icon(request, course_id):
 
 @api_view(["POST"])
 def reset_join_code(request, course_id):
-    if not member(request.user, course_id, "teacher"):
-        return fail("仅教师可重置课程码", 403)
+    require_member(request.user, course_id, "teacher", "仅教师可重置课程码")
     course = get_object_or_404(Course, pk=course_id)
     course.join_code = token_code()
     course.save(update_fields=["join_code"])
@@ -269,8 +281,7 @@ def reset_join_code(request, course_id):
 
 @api_view(["GET"])
 def members(request, course_id):
-    if not member(request.user, course_id):
-        return fail("无权查看成员", 403)
+    require_member(request.user, course_id)
     rows = Membership.objects.filter(course_id=course_id).select_related("user").order_by("joined_at")
     teacher = member(request.user, course_id, 'teacher') is not None
     return Response([{"id": m.user_id, "name": m.user.display_name, "role": m.role,
@@ -294,9 +305,7 @@ def material_data(item, teacher=False, task=None):
 
 @api_view(["GET", "POST"])
 def materials(request, course_id):
-    m = member(request.user, course_id)
-    if not m:
-        return fail("无权访问课程", 403)
+    m = require_member(request.user, course_id)
     course = get_object_or_404(Course, pk=course_id)
     if request.method == "GET":
         rows = list(course.materials.select_related('attachment', 'knowledge_entry').order_by('-created_at'))
@@ -338,6 +347,11 @@ def materials(request, course_id):
             stored.file.delete(save=False)
         raise
     return Response(material_data(item, True, task), status=202)
+
+
+@api_view(["DELETE"])
+def material_detail(request, material_id):
+    return delete_content(delete_material, request, material_id, "资料")
 
 
 @api_view(["GET"])

@@ -1,5 +1,7 @@
 # 前端开发依赖安全更新
 
+> 数字为当时快照，现状见 [report.md](../report.md)。
+
 2026-11-16，Codex 实现与自测。关联SEC-003、DLV-002及工程锁文件审计。修复前npm audit为7项中危；更新后0项（含开发依赖），见 dependency-refresh-evidence.json。历史报告中的7项中危是当时事实，不覆盖删除。
 
 ## 变更与依据

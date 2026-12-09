@@ -6,14 +6,12 @@ from rest_framework.response import Response
 
 from .grading_service import pending_assignment_versions, pending_quiz_attempts
 from .models import Assignment, ForumPost, Quiz, QuizAttempt, SubmissionVersion
-from .views import fail, member
+from .errors import require_member
 
 
 @api_view(['GET'])
 def overview(request, course_id):
-    membership = member(request.user, course_id)
-    if not membership:
-        return fail('无权访问课程', 403)
+    membership = require_member(request.user, course_id)
     teacher = membership.role == 'teacher'
     now = timezone.now()
     assignments = Assignment.objects.filter(course_id=course_id)

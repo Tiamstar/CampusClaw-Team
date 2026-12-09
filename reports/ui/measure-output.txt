@@ -1,0 +1,7 @@
+nav-375 {"innerWidth":375,"primary":8,"secondary":5,"primaryRows":3,"buttonsOutsideNav":0,"docScrollWidth":375,"docClientWidth":375,"bodyScrollWidth":375,"horizontalScroll":false}
+skeleton-375 {"innerWidth":375,"reducedMotionMatches":false,"animationName":"skeleton-shimmer","animationDuration":"1.3s","columns":1,"gridTemplateColumns":"343px"}
+skeleton-375-reduced {"innerWidth":375,"reducedMotionMatches":true,"animationName":"none","animationDuration":"0s","columns":1,"gridTemplateColumns":"343px"}
+skeleton-1024 {"innerWidth":1024,"reducedMotionMatches":false,"animationName":"skeleton-shimmer","animationDuration":"1.3s","columns":3,"gridTemplateColumns":"306.031px 306.031px 306.031px"}
+math-375 {"innerWidth":375,"overflowX":"auto","displayClientWidth":343,"displayScrollWidth":1421,"displayRight":359,"canScrollInsideFormula":true,"docScrollWidth":375,"docClientWidth":375,"pageHorizontalScroll":false}
+math-control-375 {"innerWidth":375,"overflowX":"visible","displayClientWidth":343,"displayScrollWidth":1562,"displayRight":359,"canScrollInsideFormula":false,"docScrollWidth":1578,"docClientWidth":375,"pageHorizontalScroll":true}
+math-1024 {"innerWidth":1024,"overflowX":"auto","displayClientWidth":942,"displayScrollWidth":1421,"displayRight":983,"canScrollInsideFormula":true,"docScrollWidth":1024,"docClientWidth":1024,"pageHorizontalScroll":false}

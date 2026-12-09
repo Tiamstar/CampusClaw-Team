@@ -13,6 +13,7 @@ from rest_framework.response import Response
 
 from .models import (ForumPost, ForumReply, ForumDraft, ForumSettings, ForumTodo, KnowledgePoint, Membership)
 from .views import member, fail
+from .errors import require_member
 from .audit import record_audit
 from .forum_service import settings_for, generate_draft, close_todos, sources_current, citation_data
 from .forum_service import DRAFT_ERRORS, DraftGenerationError, draft_failure_code, stored_failure_code
@@ -31,10 +32,7 @@ def api_view(methods):
 
 
 def access(user, course_id, teacher=False):
-    result = member(user, course_id, 'teacher' if teacher else None)
-    if result is None:
-        raise PermissionDenied('无权访问该课程讨论')
-    return result
+    return require_member(user, course_id, 'teacher' if teacher else None, '无权访问该课程讨论')
 
 
 def audit(request, post, action):

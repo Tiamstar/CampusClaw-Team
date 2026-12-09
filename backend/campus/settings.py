@@ -40,7 +40,9 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 REST_FRAMEWORK = {"DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
-                  "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"]}
+                  "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+                  # Fixed Chinese text under {"error": ...}; see core/errors.py.
+                  "EXCEPTION_HANDLER": "core.errors.exception_handler"}
 # Counters use the shared application database, not process-local memory.
 AUTH_TRUST_PROXY_IP = os.getenv('AUTH_TRUST_PROXY_IP', '0') == '1'
 AUTH_RATE_LIMITS = {

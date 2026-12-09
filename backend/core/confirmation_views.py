@@ -8,13 +8,14 @@ from .agent_runtime import builtin_tool_registry,ToolContext,model_tools
 from .skill_runtime import runtime_config,configure_registry,assert_runtime_current
 from .models import ToolConfirmation,AgentMessage
 from . import tool_confirmation as service
+from .errors import not_found_json
 
 
 @agent_auth_required
 def confirmations(request,thread_id):
     if request.method!='GET': return JsonResponse({'error':'仅支持读取'},status=405)
     thread=_accessible_thread(request.user,thread_id)
-    if not thread: return JsonResponse({'error':'对话不存在'},status=404)
+    if not thread: return not_found_json()
     rows=ToolConfirmation.objects.filter(thread=thread,owner=request.user).order_by('-created_at')[:30]
     return JsonResponse([service.data(row) for row in rows],safe=False)
 
@@ -23,9 +24,9 @@ def confirmations(request,thread_id):
 def action(request,thread_id,confirmation_id):
     if request.method!='POST': return JsonResponse({'error':'仅支持POST'},status=405)
     thread=_accessible_thread(request.user,thread_id)
-    if not thread: return JsonResponse({'error':'对话不存在'},status=404)
+    if not thread: return not_found_json()
     row=ToolConfirmation.objects.filter(pk=confirmation_id,thread=thread,owner=request.user).first()
-    if not row: return JsonResponse({'error':'确认不存在'},status=404)
+    if not row: return not_found_json()
     payload=_json(request)
     if set(payload)!={'action'} or payload.get('action') not in ['confirm','reject']:
         return JsonResponse({'error':'仅接受confirm或reject，不接受覆盖参数'},status=400)

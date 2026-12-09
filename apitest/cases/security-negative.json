@@ -31,5 +31,67 @@
     "CSRF-05-api-anonymous",
     "CSRF-06-api-cookie-token",
     "CSRF-07-api-explicit-bearer"
-  ]
+  ],
+  "specs": {
+    "SQL-01": {
+      "前置条件": "学生已加入课程；论坛里已有一条普通帖，普通关键词能查到它",
+      "操作": "GET /api/courses/{id}/forum/posts/?q=<query>，query 为 ' OR 1=1 --",
+      "期望": "200 且 items 为空；再发布标题含同样文本的帖子后，同一查询只返回这一条（按字面匹配，不扩大范围）"
+    },
+    "SQL-02": {
+      "前置条件": "学生已加入课程；论坛里已有一条普通帖，普通关键词能查到它",
+      "操作": "GET /api/courses/{id}/forum/posts/?q=<query>，query 为 '; SELECT pg_sleep(1); --",
+      "期望": "200 且 items 为空；再发布标题含同样文本的帖子后，同一查询只返回这一条（按字面匹配，不扩大范围）"
+    },
+    "SQL-03": {
+      "前置条件": "学生已加入课程；论坛里已有一条普通帖，普通关键词能查到它",
+      "操作": "GET /api/courses/{id}/forum/posts/?q=<query>，query 为 ' UNION SELECT NULL --",
+      "期望": "200 且 items 为空；再发布标题含同样文本的帖子后，同一查询只返回这一条（按字面匹配，不扩大范围）"
+    },
+    "SQL-04": {
+      "前置条件": "学生已加入课程；论坛里已有一条普通帖，普通关键词能查到它",
+      "操作": "GET /api/courses/{id}/forum/posts/?q=<query>，query 为 %_",
+      "期望": "200 且 items 为空；再发布标题含同样文本的帖子后，同一查询只返回这一条（按字面匹配，不扩大范围） ；% 和 _ 不当作通配符"
+    },
+    "XSS-01": {
+      "前置条件": "学生已加入课程",
+      "操作": "POST /api/courses/{id}/forum/posts/，正文含 script、onerror、onload、javascript: 链接和 $\\href{javascript:...}{...}$",
+      "期望": "201 且正文原样存储；浏览器中打开该帖，DOM 里没有可执行的 script/事件属性/javascript 链接，body 没有 data-security-probe 属性（浏览器核对为人工步骤）"
+    },
+    "CSRF-01-admin-missing": {
+      "前置条件": "匿名客户端，不带 CSRF 令牌",
+      "操作": "POST /admin/login/",
+      "期望": "403"
+    },
+    "CSRF-02-admin-invalid": {
+      "前置条件": "先 GET /admin/login/ 取得 csrftoken cookie",
+      "操作": "POST /admin/login/，表单令牌填错误值",
+      "期望": "403"
+    },
+    "CSRF-03-admin-foreign-origin": {
+      "前置条件": "已取得有效令牌",
+      "操作": "POST /admin/login/，Origin 为外站",
+      "期望": "403"
+    },
+    "CSRF-04-admin-valid-control": {
+      "前置条件": "已取得有效令牌",
+      "操作": "POST /admin/login/，同源 Origin，账号不存在",
+      "期望": "200 且页面含登录错误提示；不登录、不改凭据（正常对照）"
+    },
+    "CSRF-05-api-anonymous": {
+      "前置条件": "匿名客户端，记录论坛帖子数",
+      "操作": "POST /api/courses/{id}/forum/posts/，Origin 为外站",
+      "期望": "401，帖子数不变"
+    },
+    "CSRF-06-api-cookie-token": {
+      "前置条件": "客户端只在 cookie 里带学生的 access_token，无 Authorization 头",
+      "操作": "POST /api/courses/{id}/forum/posts/",
+      "期望": "401，帖子数不变（cookie 里的 JWT 不能授权写入）"
+    },
+    "CSRF-07-api-explicit-bearer": {
+      "前置条件": "学生持有显式 Bearer 令牌",
+      "操作": "POST /api/courses/{id}/forum/posts/",
+      "期望": "201，帖子数加 1（正常对照）"
+    }
+  }
 }

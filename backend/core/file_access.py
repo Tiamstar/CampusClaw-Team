@@ -13,9 +13,7 @@ def authorized_file(user, file_id):
     item = get_object_or_404(StoredFile, pk=file_id)
     membership = Membership.objects.filter(course_id=item.course_id, user=user).first()
     if not membership:
-        if item.kind == "material":
-            raise Http404
-        raise PermissionDenied("无权访问文件")
+        raise Http404
     if item.kind == "material":
         allowed = Material.objects.filter(course_id=item.course_id, attachment=item).exists()
     elif item.kind == "assignment":
