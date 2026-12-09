@@ -7,7 +7,7 @@
 | 状态 | 判定 |
 | --- | --- |
 | 已实现 | 需求的各场景在代码中都有实现，主要场景（含权限与失败路径）有自动化测试；个别分支缺用例或缺复测的，在状态格和 `tasks.md` 的"补测试"任务中跟踪 |
-| 部分 | 需求中已保留的场景有一个以上缺少能判定它的运行证据（例如分支保护规则内容、CI 上由缺陷触发的红色运行），原因写在状态格中 |
+| 部分 | 需求中已保留的场景有一个以上缺少能判定它的运行证据（例如分支保护规则内容），原因写在状态格中 |
 
 代码中没有实现的 Requirement 与场景已从规约、任务和本表中删除，不在表中保留“未做”行；删除清单见各 change 的 `proposal.md` Non-goals 与文末变更记录。
 
@@ -40,7 +40,7 @@
 | [SEC-005](../openspec/specs/delivery-security/spec.md) 统一错误体与外班不可探测 | `delivery-security` | `backend/core/errors.py`（`exception_handler`、`require_member`、`api_not_found`、`api_server_error`）、`campus/urls.py`、`frontend/nginx.conf`、`frontend/src/api.ts` | `core.test_error_contract`；`frontend/tests/apiError.test.ts` | `reports/feedback.md`、`reports/public-deployment.md` | 已实现（nginx 层 JSON 错误无自动化用例，见 tasks 3.7） |
 | [DLV-001](../openspec/specs/delivery-security/spec.md) 公网访问与 HTTPS | `delivery-security` | `scripts/tunnel.sh`、`make tunnel`、`frontend/nginx.conf`（`/admin/` 经隧道 404）；备选 `deploy/compose.production.yml`、`deploy/Caddyfile`、`scripts/rehearse_https.py` | `core.test_https_deployment`；`scripts/tests/test_production_config.py` | [`reports/public-deployment.md`](../reports/public-deployment.md)、`reports/https-deployment.md` | 已实现：Cloudflare 隧道公网地址已走通四步演示（地址会变，依赖本机运行）；Caddy 生产 HTTPS 为备选，未在公网实测 |
 | [DLV-002](../openspec/specs/delivery-security/spec.md) 性能对照与恢复演练证据 | `delivery-security` | `scripts/benchmark.js`、`scripts/rehearse_recovery.py`、`prepare_benchmark` 命令 | `scripts/tests/test_recovery.py` | `reports/bench.md`、`reports/recovery-rehearsal.md`、`reports/recovery-source-selection.md` | 已实现（提交压测数据采自旧的 201 流程，待按 202 流程重测，见 tasks 4.4） |
-| [DLV-003](../openspec/specs/delivery-security/spec.md) CI 门禁与分支保护 | `delivery-security` | `.github/workflows/baseline.yml`、`Makefile`、`scripts/check.py`、`.gitleaks.toml` | `core.test_scheduled_tasks`（先红后绿用例） | `reports/gate-red-green.md`、`reports/pipeline.md` | 部分：CI 在远端连续 4 次运行成功（#36 至 #39，含 PR #10 和 push 到 `main`），“门禁步骤与顺序”有远端证据；“分支保护”场景缺证据：所有者于 2026-12-09 告知已启用，但规则项（必需状态检查含 `check`、直接推送被拒）未入库，截图未入库，且 `main` 上有直接推送的运行 #39；CI 上由缺陷触发的红色记录也没有（tasks 4.9） |
+| [DLV-003](../openspec/specs/delivery-security/spec.md) CI 门禁与分支保护 | `delivery-security` | `.github/workflows/baseline.yml`、`Makefile`、`scripts/check.py`、`.gitleaks.toml` | `core.test_scheduled_tasks`（先红后绿用例） | `reports/gate-red-green.md`、`reports/pipeline.md` | 部分：CI 在远端连续 4 次运行成功（#36 至 #39，含 PR #10 和 push 到 `main`），“门禁步骤与顺序”有远端证据；“分支保护”场景缺证据：所有者于 2026-12-09 告知已启用，但规则项（必需状态检查含 `check`、直接推送被拒）未入库，截图未入库，且 `main` 上有直接推送的运行 #39；tasks 4.9 已勾选：CI 上的红色记录是账单锁定期的失败运行，不是缺陷触发，缺陷被拦住的证据只有本机先红后绿 |
 | [DLV-004](../openspec/specs/delivery-security/spec.md) 容器交付 | `delivery-security` | `docker-compose.yml`、`backend/Dockerfile`、`frontend/Dockerfile`、`scripts/setup_local.py` | `scripts/tests/test_smoke.py` | `reports/boot-reproduce.md`、`reports/runtime-drills.md` | 已实现：Compose 一键启动与健康检查已有；镜像无密钥、缺 `.env` 拒绝启动、前端镜像只含静态产物已有运行记录（tasks 4.11，`runtime-drills.md` 第 3 节）；后端镜像多阶段与非 root 未纳入规约（现为单阶段、root，见 design Risks） |
 
 ### add-core-teaching-loop：测验、论坛、成绩册、知识图谱

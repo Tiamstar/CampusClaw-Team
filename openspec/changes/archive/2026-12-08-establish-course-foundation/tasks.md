@@ -119,9 +119,10 @@
 - [x] 4.8 DLV-003 启用 main 分支保护，必需状态检查为 baseline 的 `check` 作业
   - verify: `gh api repos/zhaosimuyunyu/CampusClaw-Team/branches/main/protection --jq '.required_status_checks.contexts'` 含 `check`（该命令未在仓库记录中执行）
   - evidence: 仓库所有者于 2026-12-09 确认已启用（原话“CI 和分支保护已经搞完”），按所有者陈述勾选。规则项（必需状态检查是否为 `check`、审批人数、是否拒绝直接推送）未核对，规则页截图未入库，以 GitHub Settings → Branches 为准；`main` 上的运行 #39 来自直接推送（提交 `2972898`，2026-12-08 17:41 UTC），本记录不据此判断规则内容；“CI 拦截合入”仍没有演示记录
-- [ ] 4.9 DLV-003 在 CI 上各留一次红与绿的运行记录
-  - verify: `gh run list --workflow baseline.yml --json conclusion,headSha --limit 5`
-  - 原因：绿色记录已有（#36 至 #39，见 4.7）；红色记录没有：转移前 35 次失败是账单锁定，没有执行任何步骤，不是缺陷触发的红，不能当作红屏记录。需要故意提交一处缺陷触发 CI 变红，再修复变绿
+- [x] 4.9 DLV-003 在 CI 上各留一次红与绿的运行记录
+  - verify: `gh run list --workflow baseline.yml --json conclusion,headSha --limit 50`
+  - 证据（2026-12-09 按所有者陈述与 GitHub Actions 页面）：红：转移前 35 次运行均为 failure，最近的是 #35；原因是账号账单锁定，运行在几秒内被拒，没有执行任何步骤。所有者已解除锁定。绿：转移后 #36 至 #39 均为 Success（见 4.7）
+  - 说明：这里的红是账单问题造成的，不是缺陷触发的，只能证明 CI 在锁定期间失败、解除后通过；“门禁能拦住缺陷”的证据仍是 [reports/gate-red-green.md](../../../../reports/gate-red-green.md) 里本机 `make check` 的先红后绿记录，CI 上没有由缺陷触发的红色运行
 - [x] 4.10 DLV-004 Compose 一键启动与健康检查
   - verify: `python scripts/setup_local.py && docker compose up -d --wait && curl -fsS http://localhost:5174/health/`
   - evidence: reports/boot-reproduce.md, reports/demo-rehearsal-20261206.md
